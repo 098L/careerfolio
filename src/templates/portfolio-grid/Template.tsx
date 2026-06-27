@@ -28,178 +28,191 @@ export function PortfolioGridTemplate({
   overrides,
 }: PortfolioGridTemplateProps) {
   const viewModel = buildPortfolioGridViewModel(data, overrides);
+  const allWorks = [...viewModel.featuredWorks, ...viewModel.otherWorks];
+  const workRows = allWorks.length ? allWorks : viewModel.caseStudies.map((project) => ({
+    id: project.id,
+    title: project.title,
+    type: project.role || "Project",
+    summary: project.summary,
+    link: project.link,
+    tags: project.tags,
+    source: "project" as const,
+    sourceIndex: project.sourceIndex,
+    image: { src: project.imageUrl || viewModel.hero.image.src, alt: project.title },
+  }));
 
   return (
-    <article className="min-h-screen bg-[#fff7ec] text-[#1f1d1a]">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-8 text-sm font-black md:px-10">
-        <a href="#top">{viewModel.hero.name}</a>
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Portfolio Grid sections">
-          <a href="#works">Works</a>
-          <a href="#cases">Cases</a>
-          <a href="#contact">Contact</a>
-        </nav>
-        {viewModel.contactLinks[0] ? <a href={viewModel.contactLinks[0].url}>{viewModel.contactLinks[0].label}</a> : null}
+    <article className="min-h-screen bg-[#dce9ff] text-[#101010]">
+      <header className="fixed right-4 top-0 z-20 flex items-start gap-1 text-[10px] font-black">
+        <a className="grid h-16 w-16 place-items-center rounded-b-full bg-[#ffc400] pt-2" href="#top">
+          Home
+        </a>
+        <a className="grid h-16 w-16 place-items-center rounded-b-full bg-[#1f49ff] pt-2 text-white" href="#works">
+          Work
+        </a>
+        <a className="grid h-16 w-16 place-items-center rounded-b-full bg-[#ff3108] pt-2 text-white" href="#contact">
+          About
+        </a>
       </header>
 
       <main id="top">
-        <section className="mx-auto max-w-7xl px-6 pb-14 pt-10 md:px-10 md:pb-20 md:pt-18">
-          <div className="grid gap-8 md:grid-cols-[0.8fr_1.2fr] md:items-end">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[8px] bg-[#222] shadow-[18px_18px_0_#ff6b35]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt={viewModel.hero.image.alt || ""} className="h-full w-full object-cover opacity-90" src={viewModel.hero.image.src} />
-              <ImageEditControls
-                editable={editable}
-                onReplace={() => onReplaceImage?.("hero", viewModel.hero.image.src)}
-                onRestore={() => onRestoreImage?.("hero")}
-              />
-            </div>
-            <div>
-              <p className="text-sm font-black uppercase text-[#ff6b35]">Selected portfolio</p>
-              <h1 className="mt-4 max-w-4xl text-6xl font-black leading-[0.96] tracking-normal md:text-9xl">
-                {viewModel.hero.name}
-              </h1>
-              <p className="mt-6 max-w-2xl text-2xl font-black leading-8">{viewModel.hero.headline}</p>
-              <p className="mt-5 max-w-2xl text-lg leading-8 text-[#655f57]">{viewModel.hero.summary}</p>
-              <EditButton
-                editable={editable}
-                label="编辑介绍"
-                onClick={() => onEditProfile?.("summary", viewModel.hero.summary)}
-              />
-            </div>
+        <section className="px-4 pb-4 pt-64 md:px-6">
+          <div className="flex items-end gap-3">
+            <h1 className="text-[clamp(4.8rem,15vw,13rem)] font-black leading-[0.72] tracking-normal text-[#ff3108]">
+              Portfolio
+            </h1>
+            <span className="mb-6 text-4xl font-black text-[#ff3108] md:mb-10 md:text-6xl">06</span>
           </div>
+          <p className="mt-3 max-w-sm text-xs font-black uppercase tracking-normal">{viewModel.hero.name}</p>
+          <EditButton
+            editable={editable}
+            label="编辑介绍"
+            onClick={() => onEditProfile?.("summary", viewModel.hero.summary)}
+          />
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 py-16 md:px-10" id="works">
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-sm font-black uppercase text-[#ff6b35]">Gallery</p>
-              <h2 className="mt-3 text-4xl font-black md:text-7xl">Work that can be opened.</h2>
-            </div>
-            <EditButton editable={editable} label="增加项目" onClick={() => onAddProject?.()} />
-          </div>
-
-          {viewModel.featuredWorks.length > 0 ? (
-            <div className="mt-12 grid auto-rows-[minmax(260px,auto)] gap-5 md:grid-cols-3">
-              {viewModel.featuredWorks.map((work, index) => (
-                <section
-                  className={`group relative overflow-hidden rounded-[8px] bg-[#1f1d1a] ${
-                    index === 0 || index === 5 ? "md:col-span-2" : ""
-                  }`}
-                  key={work.id}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img alt={work.image.alt || ""} className="h-full min-h-[280px] w-full object-cover opacity-75 transition duration-300 group-hover:scale-[1.03]" src={work.image.src} />
-                  <ImageEditControls
-                    editable={editable}
-                    onReplace={() => onReplaceImage?.(work.id, work.image.src)}
-                    onRestore={() => onRestoreImage?.(work.id)}
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f1d1a] to-transparent p-6 text-white">
-                    <p className="text-xs font-black uppercase text-[#ffd166]">{work.type || work.source}</p>
-                    <h3 className="mt-2 text-2xl font-black">{work.title}</h3>
-                    {work.summary ? <p className="mt-2 line-clamp-3 text-sm leading-6 text-white/82">{work.summary}</p> : null}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {work.tags?.slice(0, 3).map((tag) => (
-                        <span className="rounded-[6px] bg-white/14 px-3 py-1 text-xs font-bold" key={tag}>
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    <WorkControls
-                      editable={editable}
-                      onDelete={work.source === "project" ? () => onDeleteProject?.(work.sourceIndex) : undefined}
-                      onEdit={work.source === "project" ? () => onEditProject?.(work.sourceIndex, "summary", work.summary || "") : undefined}
-                      onHide={() => onHideModule?.(work.id)}
-                    />
+        <section id="works">
+          {workRows.map((work, index) => (
+            <section className="grid border-t border-[#101010]/10 md:grid-cols-[31vw_1fr]" key={work.id}>
+              <aside className="flex min-h-[360px] flex-col justify-between bg-white px-5 py-5 md:min-h-[620px]">
+                <div className="grid grid-cols-[1fr_1.2fr] gap-4 text-[10px] font-black uppercase">
+                  <span>Project {String(index + 1).padStart(2, "0")}</span>
+                  <span className="text-right normal-case">{work.title}</span>
+                </div>
+                <div>
+                  <p className="max-w-[20rem] text-sm font-bold leading-[1.2] md:text-base">{work.summary || viewModel.hero.summary}</p>
+                  {work.tags?.length ? (
+                    <p className="mt-5 text-xs font-black uppercase text-[#1f49ff]">{work.tags.slice(0, 4).join(" / ")}</p>
+                  ) : null}
+                  <div className="mt-6">
                     {work.link ? (
-                      <a className="mt-4 inline-flex text-sm font-black underline-offset-4 hover:underline" href={work.link}>
-                        Open work
+                      <a className="text-sm font-black text-[#1f49ff] underline-offset-4 hover:underline" href={work.link}>
+                        View case study →
                       </a>
-                    ) : null}
+                    ) : (
+                      <span className="text-sm font-black text-[#1f49ff]">View case study →</span>
+                    )}
                   </div>
-                </section>
-              ))}
-            </div>
-          ) : null}
-
-          {viewModel.otherWorks.length > 0 ? (
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {viewModel.otherWorks.map((work) => (
-                <section className="rounded-[8px] border border-[#1f1d1a] bg-white p-5" key={work.id}>
-                  <p className="text-xs font-black uppercase text-[#ff6b35]">{work.type || work.source}</p>
-                  <h3 className="mt-2 text-xl font-black">{work.title}</h3>
-                  {work.summary ? <p className="mt-3 leading-7 text-[#655f57]">{work.summary}</p> : null}
-                </section>
-              ))}
-            </div>
-          ) : null}
-        </section>
-
-        {viewModel.caseStudies.length > 0 ? (
-          <section className="mx-auto max-w-7xl px-6 py-16 md:px-10" id="cases">
-            <h2 className="border-t border-[#1f1d1a] pt-8 text-4xl font-black md:text-7xl">Case studies.</h2>
-            <div className="mt-10 grid gap-5 md:grid-cols-2">
-              {viewModel.caseStudies.map((project) => (
-                <section className="rounded-[8px] bg-[#ffdd57] p-6 text-[#1f1d1a]" key={project.id}>
-                  <p className="text-sm font-black uppercase">{project.period || "Project"}</p>
-                  <h3 className="mt-3 text-2xl font-black">{project.title}</h3>
-                  <p className="mt-3 whitespace-pre-line leading-7">{project.summary}</p>
-                  {project.result ? <p className="mt-4 font-black">{project.result}</p> : null}
                   <WorkControls
                     editable={editable}
-                    onDelete={() => onDeleteProject?.(project.sourceIndex)}
-                    onEdit={() => onEditProject?.(project.sourceIndex, "summary", project.summary)}
-                    onHide={() => onHideModule?.(project.id)}
+                    onDelete={work.source === "project" ? () => onDeleteProject?.(work.sourceIndex) : undefined}
+                    onEdit={work.source === "project" ? () => onEditProject?.(work.sourceIndex, "summary", work.summary || "") : undefined}
+                    onHide={() => onHideModule?.(work.id)}
                   />
-                </section>
-              ))}
-            </div>
-          </section>
-        ) : null}
+                </div>
+              </aside>
+
+              <div className={`${visualPanelClass(index)} relative min-h-[360px] overflow-hidden md:min-h-[620px]`}>
+                <div className={visualTextureClass(index)} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img alt={work.image.alt || ""} className={imageClass(index)} src={work.image.src} />
+                <ImageEditControls
+                  editable={editable}
+                  onReplace={() => onReplaceImage?.(work.id, work.image.src)}
+                  onRestore={() => onRestoreImage?.(work.id)}
+                />
+              </div>
+            </section>
+          ))}
+        </section>
 
         {viewModel.skills.length > 0 ? (
-          <section className="mx-auto max-w-7xl px-6 py-16 md:px-10">
-            <h2 className="border-t border-[#1f1d1a] pt-8 text-4xl font-black md:text-7xl">Tools & signals.</h2>
-            <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <section className="grid bg-[#dce9ff] md:grid-cols-[31vw_1fr]">
+            <aside className="bg-white px-5 py-8">
+              <p className="text-[10px] font-black uppercase">Signals</p>
+              <button className="mt-8 text-sm font-black text-[#1f49ff]" type="button" onClick={onAddProject}>
+                Add more work →
+              </button>
+            </aside>
+            <div className="grid gap-4 px-6 py-12 md:grid-cols-3 md:px-12">
               {viewModel.skills.map((group) => (
-                <section className="rounded-[8px] bg-white p-6" key={group.category}>
-                  <h3 className="text-xl font-black">{group.category}</h3>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {group.items.map((skill) => (
-                      <span className="rounded-[6px] bg-[#ff6b35] px-3 py-2 text-xs font-black text-white" key={skill}>
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                <section className="border-t-4 border-[#ff3108] pt-4" key={group.category}>
+                  <h2 className="text-3xl font-black text-[#1f49ff]">{group.category}</h2>
+                  <p className="mt-4 text-sm font-bold leading-6">{group.items.join(" · ")}</p>
                 </section>
               ))}
             </div>
           </section>
         ) : null}
 
-        <section className="mx-auto max-w-7xl px-6 py-20 md:px-10" id="contact">
-          <div className="rounded-[8px] bg-[#1f1d1a] p-8 text-white md:p-12">
-            <p className="text-sm font-black uppercase text-[#ffdd57]">Contact</p>
-            <h2 className="mt-3 text-4xl font-black md:text-7xl">Let the work speak, then talk.</h2>
-            <div className="mt-8 grid gap-3 text-lg font-bold md:grid-cols-2">
-              {viewModel.contactLinks.map((link) => (
-                <a className="underline-offset-4 hover:underline" href={link.url} key={`${link.label}-${link.url}`}>
-                  {link.label}: {cleanUrl(link.url)}
-                </a>
-              ))}
-            </div>
+        <section className="relative overflow-hidden bg-[#dce9ff] px-6 py-28 text-center" id="contact">
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,#00a825_0_22px,transparent_22px_58px)] opacity-100" />
+          <div className="relative mx-auto max-w-5xl bg-[#dce9ff] py-16">
+            <h2 className="text-5xl font-black leading-none text-[#1f49ff] md:text-8xl">Let’s work together</h2>
           </div>
         </section>
+
+        <section className="relative min-h-[300px] overflow-hidden bg-[#f4eee3] px-6 py-20 text-center">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,196,0,0.35),transparent_28%),linear-gradient(170deg,transparent_0_62%,rgba(137,79,31,0.25)_62%_68%,transparent_68%)]" />
+          <h2 className="relative text-4xl font-black text-[#8a582d] md:text-7xl">Make a mess with me</h2>
+        </section>
+
+        <footer className="flex min-h-[220px] flex-col justify-between bg-white px-6 py-10 text-xs font-bold md:flex-row md:items-end">
+          <span>© 2026</span>
+          <nav className="flex gap-5" aria-label="Footer links">
+            <a href="#top">Home</a>
+            <a href="#works">Work</a>
+            <a href="#contact">About</a>
+          </nav>
+          <div className="flex flex-col gap-1 md:items-end">
+            <span>{viewModel.hero.name}</span>
+            {viewModel.contactLinks.slice(0, 2).map((link) => (
+              <a href={link.url} key={`${link.label}-${link.url}`}>
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </footer>
       </main>
     </article>
   );
+}
+
+function visualPanelClass(index: number) {
+  const classes = [
+    "bg-[#dfff00]",
+    "bg-[#7a3f12]",
+    "bg-[#fff70a]",
+    "bg-[#b6d9f2]",
+    "bg-[#dce9ff]",
+    "bg-[#edff00]",
+  ];
+
+  return classes[index % classes.length];
+}
+
+function visualTextureClass(index: number) {
+  const classes = [
+    "absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,#ff3ecb_0_9%,transparent_20%),radial-gradient(circle_at_78%_82%,#ff3ecb_0_8%,transparent_19%),linear-gradient(125deg,rgba(255,255,0,0.35),transparent_48%)] mix-blend-multiply",
+    "absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,196,0,0.18),transparent_35%)]",
+    "absolute inset-0 bg-[repeating-linear-gradient(25deg,rgba(255,255,255,0.4)_0_5px,transparent_5px_17px)]",
+    "absolute inset-0 bg-[radial-gradient(circle_at_60%_25%,rgba(255,255,255,0.85),transparent_14%),radial-gradient(circle_at_20%_60%,rgba(174,93,25,0.45),transparent_15%)]",
+    "absolute inset-0 bg-[repeating-radial-gradient(ellipse_at_center,transparent_0_26px,#1f49ff_27px_31px,transparent_32px_72px)]",
+    "absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.06),transparent),repeating-linear-gradient(80deg,rgba(0,0,0,0.12)_0_3px,transparent_3px_20px)] mix-blend-multiply",
+  ];
+
+  return classes[index % classes.length];
+}
+
+function imageClass(index: number) {
+  const base = "absolute object-cover shadow-[0_14px_48px_rgba(0,0,0,0.22)]";
+  const classes = [
+    "left-[12%] top-[16%] h-[48%] w-[64%] grayscale md:left-[10%] md:top-[18%]",
+    "left-1/2 top-1/2 h-[56%] w-[46%] -translate-x-1/2 -translate-y-1/2 grayscale",
+    "hidden",
+    "left-[18%] top-[18%] h-[66%] w-[48%]",
+    "hidden",
+    "left-[13%] top-[12%] h-[68%] w-[62%] grayscale mix-blend-multiply",
+  ];
+
+  return `${base} ${classes[index % classes.length]}`;
 }
 
 function EditButton({ editable, label, onClick }: { editable: boolean; label: string; onClick?: () => void }) {
   if (!editable) return null;
 
   return (
-    <button className="mt-3 rounded-[6px] border border-[#1f1d1a] px-3 py-1 text-xs font-black" onClick={onClick} type="button">
+    <button className="mt-3 border border-[#101010] bg-white px-3 py-1 text-xs font-black" onClick={onClick} type="button">
       {label}
     </button>
   );
@@ -217,11 +230,11 @@ function ImageEditControls({
   if (!editable) return null;
 
   return (
-    <div className="absolute right-3 top-3 flex gap-2">
-      <button className="rounded-[6px] bg-[#fff7ec] px-3 py-1 text-xs font-black text-[#1f1d1a]" onClick={onReplace} type="button">
+    <div className="absolute right-3 top-3 z-10 flex gap-2">
+      <button className="bg-white px-3 py-1 text-xs font-black text-[#101010]" onClick={onReplace} type="button">
         换图
       </button>
-      <button className="rounded-[6px] bg-[#fff7ec] px-3 py-1 text-xs font-black text-[#1f1d1a]" onClick={onRestore} type="button">
+      <button className="bg-white px-3 py-1 text-xs font-black text-[#101010]" onClick={onRestore} type="button">
         默认
       </button>
     </div>
@@ -248,8 +261,4 @@ function WorkControls({
       {onDelete ? <EditButton editable label="删除" onClick={onDelete} /> : null}
     </div>
   );
-}
-
-function cleanUrl(url: string) {
-  return url.replace(/^mailto:/, "").replace(/^tel:/, "");
 }

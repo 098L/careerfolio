@@ -6,8 +6,8 @@ export const portfolioGridMeta = {
   suitableFor: ["有作品链接或截图", "有 Demo、报告、设计稿", "希望用视觉证据快速建立信任"],
   source: {
     name: "Vibrant Designer Portfolio (Community)",
-    url: "https://www.figma.com/site/1i5A8apjfK9Kz0cUu6Lmg1/Vibrant-Designer-Portfolio--Community-?node-id=0-1",
+    url: "https://www.figma.com/site/1i5A8apjfK9Kz0cUu6Lmg1/Vibrant-Designer-Portfolio--Community-?node-id=0-3",
     license: "Figma Community resource; verify before direct asset reuse",
-    usage: "Visual direction adapted into a React/Tailwind ResumeData template. Figma Sites URL needs screenshot/design re-check.",
+    usage: "Visual direction adapted from user-provided screenshot into a React/Tailwind ResumeData template; Figma Sites MCP still requires edit access.",
   },
 } as const;
