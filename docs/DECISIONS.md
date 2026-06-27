@@ -40,3 +40,11 @@
 原因：用户希望先验证一条完整路径：Figma 设计来源 -> React/Tailwind 模板包 -> `ResumeData` 数据驱动 -> 页面预览。这样可以先确认模板包方法可行，再扩展 `Project Pro` 和 `Portfolio Grid`。
 
 实现边界：保留 Figma 的暖黄色背景、深蓝大字、圆形头像、about / timeline / work / contact 结构；代码不使用 Figma 导出的绝对定位，而是重写成响应式语义化 React 组件。
+
+## 2026-06-27: 沉淀 Figma 到 ResumeData 模板包流程
+
+决定：将“Figma 设计稿 -> React/Tailwind 模板包 -> ResumeData 数据驱动”的流程整理为项目内 skill 草案：`docs/skills/figma-to-resumedata-template/SKILL.md`。
+
+原因：这个流程会反复用于 `Project Pro`、`Growth Story`、`Portfolio Grid` 以及后续新增模板。沉淀为 skill 可以避免每次都重新讨论 Figma 代码是否能直接用、模板坑位是否固定、如何记录来源和 license。
+
+状态：当前是项目内草案，尚未安装到全局 Codex skills。官方 `quick_validate.py` 因本机 Python 缺少 `yaml` 依赖未能运行；已用轻量脚本检查 frontmatter、核心章节和 `agents/openai.yaml` 存在。

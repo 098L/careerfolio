@@ -1,0 +1,4 @@
+interface:
+  display_name: "Figma to ResumeData Template"
+  short_description: "Turn Figma portfolio designs into project template packages."
+  default_prompt: "Convert this Figma portfolio design into a ResumeData-driven React template package for the AI job showcase generator."
