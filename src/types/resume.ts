@@ -3,6 +3,38 @@ export type ResumeLink = {
   url: string;
 };
 
+export type SiteTemplateId = "project-pro" | "growth-story" | "portfolio-grid";
+
+export type TemplateImageOverride = {
+  src: string;
+  alt?: string;
+};
+
+export type TemplateComposition = {
+  heroHeadline?: string;
+  about?: string;
+  featuredProjectTitles?: string[];
+  timelineOrder?: string[];
+  warnings?: string[];
+};
+
+export type TemplateOverrides = {
+  templateId: SiteTemplateId;
+  imageOverrides: Record<string, TemplateImageOverride>;
+  hiddenModuleIds: string[];
+  composition?: TemplateComposition;
+};
+
+export type ResumeSourceBlockType = "profile" | "education" | "experience" | "project" | "skills" | "unknown";
+
+export type ResumeSourceBlock = {
+  id: string;
+  type: ResumeSourceBlockType;
+  rawText: string;
+  lineRange: [number, number];
+  heading?: string;
+};
+
 export type ResumeData = {
   profile: {
     name: string;
@@ -15,6 +47,8 @@ export type ResumeData = {
     links?: ResumeLink[];
   };
   education: {
+    sourceBlockId?: string;
+    rawText?: string;
     school: string;
     degree?: string;
     major?: string;
@@ -23,6 +57,8 @@ export type ResumeData = {
     highlights?: string[];
   }[];
   experiences: {
+    sourceBlockId?: string;
+    rawText?: string;
     company: string;
     role: string;
     startDate?: string;
@@ -31,6 +67,8 @@ export type ResumeData = {
     highlights: string[];
   }[];
   projects: {
+    sourceBlockId?: string;
+    rawText?: string;
     title: string;
     role?: string;
     period?: string;

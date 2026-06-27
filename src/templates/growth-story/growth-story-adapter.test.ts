@@ -106,3 +106,16 @@ test("buildGrowthStoryViewModel hides optional repeated sections when content is
   assert.equal(viewModel.featuredProjects.length, 0);
   assert.equal(viewModel.otherProjects.length, 0);
 });
+
+test("buildGrowthStoryViewModel keeps template default images and honors hidden modules", () => {
+  const viewModel = buildGrowthStoryViewModel(resumeData, {
+    templateId: "growth-story",
+    imageOverrides: {},
+    hiddenModuleIds: ["project:0"],
+  });
+
+  assert.match(viewModel.hero.image.src, /^https:\/\//);
+  assert.notEqual(viewModel.hero.image.src, resumeData.profile.avatarUrl);
+  assert.equal(viewModel.featuredProjects.some((project) => project.id === "project:0"), false);
+  assert.equal(viewModel.featuredProjects[0]?.id, "project:1");
+});

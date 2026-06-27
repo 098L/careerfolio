@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Careerfolio 简历解析页预览</title>
+  <style>
+    :root {
+      --bg: #fffdf8;
+      --text: #27231f;
+      --muted: #706861;
+      --soft: #9d948b;
+      --line: #eadfce;
+      --line-soft: #f2e7d7;
+      --gold: #e6a23a;
+      --gold-deep: #a96400;
+      --gold-soft: #fff0cc;
+      --paper: rgba(255, 255, 255, 0.72);
+      --paper-solid: #fffdf8;
+      --shadow: 0 18px 48px rgba(79, 56, 25, 0.08);
+      --soft-shadow: 0 14px 32px rgba(214, 151, 43, 0.16);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 15px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 84% 9%, rgba(244, 211, 156, 0.18), transparent 32%),
+        linear-gradient(180deg, #fffdf8 0%, #fffaf2 58%, #fff8ed 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    button, textarea { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    .page {
+      width: min(1220px, calc(100% - 44px));
+      margin: 0 auto;
+      padding-bottom: 88px;
+    }
+
+    .nav-shell {
+      position: sticky;
+      top: 18px;
+      z-index: 20;
+      margin-top: 18px;
+      height: 72px;
+      border: 1px solid rgba(231, 216, 198, 0.78);
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.84);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 32px rgba(63, 47, 28, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px 0 30px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      min-width: 260px;
+    }
+
+    .spark {
+      width: 28px;
+      height: 28px;
+      color: var(--gold);
+      flex: 0 0 auto;
+    }
+
+    .brand-name {
+      font-family: Georgia, "Times New Roman", "Songti SC", serif;
+      font-size: 32px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 23px;
+      color: #302c27;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .nav-item {
+      padding: 12px 22px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .nav-item.active {
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      box-shadow: inset 0 0 0 1px rgba(236, 196, 116, 0.18);
+    }
+
+    .login {
+      min-width: 112px;
+      height: 46px;
+      border: 1px solid #e9d9c4;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.66);
+      color: #2a2724;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(77, 55, 27, 0.05);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .login svg { width: 18px; height: 18px; }
+
+    .main {
+      padding-top: 78px;
+    }
+
+    .page-head {
+      margin-bottom: 34px;
+    }
+
+    .eyebrow {
+      margin: 0 0 16px;
+      color: var(--gold-deep);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin: 0;
+      max-width: 1180px;
+      font-family: Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", SimSun, serif;
+      font-size: clamp(46px, 4.8vw, 64px);
+      line-height: 1.18;
+      font-weight: 800;
+      color: #26231f;
+    }
+
+    .title .accent { color: var(--gold); }
+
+    .lead {
+      margin: 22px 0 0;
+      max-width: 610px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.9;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .workspace > aside {
+      display: grid;
+      gap: 18px;
+    }
+
+    .upload-panel,
+    .preview-panel,
+    .parse-card,
+    .side-card {
+      border: 1px solid rgba(232, 216, 194, 0.9);
+      border-radius: var(--radius-xl);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .upload-panel {
+      padding: 28px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 800;
+    }
+
+    .panel-copy {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .upload-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 22px;
+      padding: 6px;
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.62);
+    }
+
+    .tab {
+      height: 38px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #796f66;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+    }
+
+    .drop-zone {
+      margin-top: 18px;
+      min-height: 190px;
+      border: 1.5px dashed #e5cfad;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(255, 240, 204, 0.72), transparent 34%),
+        rgba(255, 255, 255, 0.42);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 26px;
+    }
+
+    .upload-icon {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 18px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: #fff1d7;
+      color: #2d2924;
+      box-shadow: 0 12px 28px rgba(121, 85, 39, 0.07);
+    }
+
+    .upload-icon svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .drop-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 850;
+    }
+
+    .drop-copy {
+      margin: 8px auto 0;
+      max-width: 270px;
+      color: var(--soft);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .choose-btn {
+      margin-top: 20px;
+      min-width: 210px;
+      height: 52px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffd778 0%, #f6bd50 100%);
+      color: #241a0b;
+      box-shadow: var(--soft-shadow);
+      font-size: 15px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .helper-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .helper-pill {
+      border-radius: 999px;
+      background: rgba(255, 242, 212, 0.78);
+      color: #8c5a0b;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 760;
+    }
+
+    .parse-column {
+      min-width: 0;
+    }
+
+    .parse-card {
+      padding: 20px;
+    }
+
+    .parse-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .parse-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+      font-size: 30px;
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    .parse-copy {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .status-badge {
+      border-radius: 999px;
+      background: rgba(255, 242, 212, 0.8);
+      color: var(--gold-deep);
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 14px;
+    }
+
+    .info-block {
+      border: 1px solid var(--line-soft);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.48);
+      padding: 18px;
+    }
+
+    .block-label {
+      margin: 0 0 5px;
+      color: #8f867d;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .block-value {
+      margin: 0;
+      color: #5a5149;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .placeholder {
+      color: #a69d94;
+    }
+
+    .project-card {
+      margin-top: 14px;
+      border: 1px solid var(--line-soft);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.48);
+      overflow: hidden;
+    }
+
+    .project-head {
+      padding: 18px 18px 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      border-bottom: 1px solid var(--line-soft);
+      background: rgba(255, 253, 248, 0.56);
+    }
+
+    .project-head h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.35;
+      font-weight: 850;
+    }
+
+    .project-head span {
+      color: var(--soft);
+      font-size: 12px;
+      font-weight: 760;
+      white-space: nowrap;
+    }
+
+    .project-body {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+
+    .project-cell {
+      min-height: 116px;
+      padding: 16px;
+      border-right: 1px solid var(--line-soft);
+    }
+
+    .project-cell:last-child {
+      border-right: 0;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 13px;
+    }
+
+    .tag {
+      border-radius: 999px;
+      background: #fff2d4;
+      color: #8c5a0b;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 760;
+    }
+
+    .extract-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .extract-card {
+      border: 1px solid rgba(234, 223, 206, 0.78);
+      border-radius: 24px;
+      background: rgba(255, 253, 248, 0.62);
+      box-shadow: 0 10px 24px rgba(80, 58, 30, 0.035);
+      padding: 18px 20px;
+    }
+
+    .extract-card-head {
+      padding: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .extract-card-head h3 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.35;
+      font-weight: 850;
+    }
+
+    .edit-icon {
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(234, 219, 197, 0.9);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #8b6a3b;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(80, 58, 30, 0.04);
+    }
+
+    .edit-icon svg {
+      width: 16px;
+      height: 16px;
+      stroke-width: 1.9;
+    }
+
+    .extract-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 30px;
+      row-gap: 0;
+    }
+
+    .extract-grid.four {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .extract-grid.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .extract-field {
+      min-height: auto;
+      padding: 11px 0;
+      border: 0;
+      border-top: 1px solid rgba(239, 228, 214, 0.86);
+      background: transparent;
+    }
+
+    .extract-field.wide {
+      grid-column: 1 / -1;
+    }
+
+    .entry-list {
+      display: grid;
+      gap: 0;
+    }
+
+    .resume-entry {
+      border: 0;
+      border-top: 1px solid rgba(239, 228, 214, 0.92);
+      padding: 13px 0 4px;
+    }
+
+    .resume-entry-title {
+      margin: 0;
+      padding: 0 0 4px;
+      color: #3b342d;
+      font-size: 15px;
+      font-weight: 850;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .bottom-bar {
+      position: sticky;
+      bottom: 18px;
+      z-index: 12;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 28px;
+      pointer-events: none;
+    }
+
+    .next-btn {
+      pointer-events: auto;
+      min-width: 300px;
+      height: 62px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffc85d 0%, #f6b13e 100%);
+      color: #241a0b;
+      box-shadow: 0 16px 34px rgba(204, 141, 30, 0.2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font-size: 17px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .next-btn.is-muted {
+      opacity: 0.55;
+      filter: grayscale(0.05);
+    }
+
+    @media (max-width: 960px) {
+      .workspace,
+      .summary-grid,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .page { width: min(100% - 28px, 680px); }
+
+      .nav-shell {
+        position: static;
+        height: auto;
+        border-radius: 26px;
+        padding: 18px;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      .brand { min-width: auto; }
+      .brand-name { font-size: 26px; }
+
+      .nav-links {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+        overflow-x: auto;
+        font-size: 13px;
+      }
+
+      .nav-item {
+        padding: 9px 12px;
+      }
+
+      .main { padding-top: 52px; }
+      .title { font-size: clamp(40px, 11vw, 54px); }
+      .upload-tabs, .project-body, .extract-grid, .extract-grid.four, .extract-grid.three { grid-template-columns: 1fr; }
+      .project-cell { border-right: 0; border-bottom: 1px solid var(--line-soft); }
+      .project-cell:last-child { border-bottom: 0; }
+      .bottom-bar, .next-btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="nav-shell" aria-label="主导航">
+      <a class="brand" href="./careerfolio-home-final.html" aria-label="Careerfolio 首页">
+        <svg class="spark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.8c.55 4.28 1.08 6.37 2.36 7.64S17.72 12.25 22 12.8c-4.28.55-6.37 1.08-7.64 2.36S12.55 18.52 12 22c-.55-3.48-1.08-5.57-2.36-6.84S6.28 13.35 2 12.8c4.28-.55 6.37-1.08 7.64-2.36S11.45 7.08 12 2.8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">Careerfolio</span>
+      </a>
+
+      <nav class="nav-links" aria-label="页面章节">
+        <a class="nav-item" href="./careerfolio-home-final.html">首页</a>
+        <a class="nav-item active" href="#">简历解析</a>
+        <a class="nav-item" href="#">模板选择</a>
+        <a class="nav-item" href="#">预览与编辑</a>
+      </nav>
+
+      <button class="login" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M4.8 20.2c.85-3.5 3.32-5.45 7.2-5.45s6.35 1.95 7.2 5.45" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        登录
+      </button>
+    </header>
+
+    <section class="main">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Resume to Profile</p>
+          <h1 class="title">解析简历，整理成<span class="accent">可展示</span>的素材。</h1>
+          <p class="lead">上传或粘贴简历后，Careerfolio 会把基础信息、教育经历、实习项目、作品成果、技能证书和联系方式匹配到对应栏目。你只需要检查内容是否准确，再继续选择展示模板。</p>
+        </div>
+
+      </div>
+
+      <div class="workspace">
+        <aside>
+          <section class="upload-panel" aria-label="上传简历">
+            <h2 class="panel-title">简历导入</h2>
+            <p class="panel-copy">MVP 阶段可以先支持 PDF 上传、文本粘贴和示例简历三种入口。</p>
+
+            <div class="upload-tabs" aria-label="导入方式">
+              <button class="tab active" type="button">上传 PDF</button>
+              <button class="tab" type="button">粘贴文本</button>
+              <button class="tab" type="button">示例简历</button>
+            </div>
+
+            <div class="drop-zone">
+              <div>
+                <div class="upload-icon">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 3.8h7.2L18 7.6v12.6H7V3.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M14 4v4h4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M12 16V9.5M9.5 12l2.5-2.5 2.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <p class="drop-title">拖入 PDF，或点击上传</p>
+                <p class="drop-copy">建议使用一页或两页简历。解析后仍可手动修改，不会直接发布。</p>
+                <button class="choose-btn" type="button">选择简历文件</button>
+              </div>
+            </div>
+
+            <div class="helper-row">
+              <span class="helper-pill">支持 PDF</span>
+              <span class="helper-pill">可手动编辑</span>
+              <span class="helper-pill">不会自动发布</span>
+            </div>
+          </section>
+        </aside>
+
+        <section class="parse-column">
+          <div class="parse-card">
+            <div class="parse-top">
+              <div>
+                <h2 class="parse-title">解析结果</h2>
+                <p class="parse-copy">这里先显示固定结构。上传后，系统只把简历里的内容提取并匹配到对应栏目，用户再检查和微调。</p>
+              </div>
+              <span class="status-badge">等待上传</span>
+            </div>
+
+            <div class="extract-stack">
+              <section class="extract-card">
+                <div class="extract-card-head">
+                  <h3>基础信息</h3>
+                  <button class="edit-icon" type="button" aria-label="编辑基础信息">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 20h4.2L18.7 9.5a2.4 2.4 0 0 0 0-3.4l-.8-.8a2.4 2.4 0 0 0-3.4 0L4 15.8V20Z" stroke="currentColor" stroke-linejoin="round"/>
+                      <path d="M13.5 6.3l4.2 4.2" stroke="currentColor" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="extract-grid four">
+                  <div class="extract-field">
+                    <p class="block-label">姓名</p>
+                    <p class="block-value placeholder">未识别</p>
+                  </div>
+                  <div class="extract-field">
+                    <p class="block-label">求职方向</p>
+                    <p class="block-value placeholder">未识别，例如：AI 产品实习生 / 交互设计候选人</p>
+                  </div>
+                  <div class="extract-field">
+                    <p class="block-label">电话</p>
+                    <p class="block-value placeholder">未识别</p>
+                  </div>
+                  <div class="extract-field">
+                    <p class="block-label">邮箱</p>
+                    <p class="block-value placeholder">未识别</p>
+                  </div>
+                  <div class="extract-field wide">
+                    <p class="block-label">自我介绍</p>
+                    <p class="block-value placeholder">未识别；这里放简历里已有的自我介绍或摘要。</p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="extract-card">
+                <div class="extract-card-head">
+                  <h3>教育经历</h3>
+                  <button class="edit-icon" type="button" aria-label="编辑教育经历">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 20h4.2L18.7 9.5a2.4 2.4 0 0 0 0-3.4l-.8-.8a2.4 2.4 0 0 0-3.4 0L4 15.8V20Z" stroke="currentColor" stroke-linejoin="round"/>
+                      <path d="M13.5 6.3l4.2 4.2" stroke="currentColor" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="entry-list">
+                  <div class="resume-entry">
+                    <h4 class="resume-entry-title">教育经历一</h4>
+                    <div class="extract-grid four">
+                      <div class="extract-field">
+                        <p class="block-label">学历阶段</p>
+                        <p class="block-value placeholder">本科 / 硕士</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">学校</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">专业</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">就读时间</p>
+                        <p class="block-value placeholder">例如：2024.9 - 2027.6</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="resume-entry">
+                    <h4 class="resume-entry-title">教育经历二</h4>
+                    <div class="extract-grid four">
+                      <div class="extract-field">
+                        <p class="block-label">学历阶段</p>
+                        <p class="block-value placeholder">本科 / 硕士</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">学校</p>
+                        <p class="block-value placeholder">如简历中没有第二段教育经历，可不显示</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">专业</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">就读时间</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="extract-card">
+                <div class="extract-card-head">
+                  <h3>实习 / 工作经历</h3>
+                  <button class="edit-icon" type="button" aria-label="编辑实习或工作经历">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 20h4.2L18.7 9.5a2.4 2.4 0 0 0 0-3.4l-.8-.8a2.4 2.4 0 0 0-3.4 0L4 15.8V20Z" stroke="currentColor" stroke-linejoin="round"/>
+                      <path d="M13.5 6.3l4.2 4.2" stroke="currentColor" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="entry-list">
+                  <div class="resume-entry">
+                    <h4 class="resume-entry-title">实习经历一</h4>
+                    <div class="extract-grid three">
+                      <div class="extract-field">
+                        <p class="block-label">公司名称</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">岗位</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">时间</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field wide">
+                        <p class="block-label">工作内容 / 成果</p>
+                        <p class="block-value placeholder">未识别；保留简历中的职责和成果描述。</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="resume-entry">
+                    <h4 class="resume-entry-title">实习经历二</h4>
+                    <div class="extract-grid three">
+                      <div class="extract-field">
+                        <p class="block-label">公司名称</p>
+                        <p class="block-value placeholder">根据简历实际内容增减</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">岗位</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">时间</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field wide">
+                        <p class="block-label">工作内容 / 成果</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="extract-card">
+                <div class="extract-card-head">
+                  <h3>项目经历</h3>
+                  <button class="edit-icon" type="button" aria-label="编辑项目经历">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 20h4.2L18.7 9.5a2.4 2.4 0 0 0 0-3.4l-.8-.8a2.4 2.4 0 0 0-3.4 0L4 15.8V20Z" stroke="currentColor" stroke-linejoin="round"/>
+                      <path d="M13.5 6.3l4.2 4.2" stroke="currentColor" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="entry-list">
+                  <div class="resume-entry">
+                    <h4 class="resume-entry-title">项目经历一</h4>
+                    <div class="extract-grid">
+                      <div class="extract-field">
+                        <p class="block-label">项目名称</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">角色</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field wide">
+                        <p class="block-label">项目内容 / 成果</p>
+                        <p class="block-value placeholder">未识别；直接提取简历中关于项目的文字。</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="resume-entry">
+                    <h4 class="resume-entry-title">项目经历二</h4>
+                    <div class="extract-grid">
+                      <div class="extract-field">
+                        <p class="block-label">项目名称</p>
+                        <p class="block-value placeholder">根据简历实际内容增减</p>
+                      </div>
+                      <div class="extract-field">
+                        <p class="block-label">角色</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                      <div class="extract-field wide">
+                        <p class="block-label">项目内容 / 成果</p>
+                        <p class="block-value placeholder">未识别</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="extract-card">
+                <div class="extract-card-head">
+                  <h3>作品成果</h3>
+                  <button class="edit-icon" type="button" aria-label="编辑作品成果">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 20h4.2L18.7 9.5a2.4 2.4 0 0 0 0-3.4l-.8-.8a2.4 2.4 0 0 0-3.4 0L4 15.8V20Z" stroke="currentColor" stroke-linejoin="round"/>
+                      <path d="M13.5 6.3l4.2 4.2" stroke="currentColor" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="extract-grid">
+                  <div class="extract-field">
+                    <p class="block-label">链接 1</p>
+                    <p class="block-value placeholder">未识别，例如作品集、Demo、GitHub、论文链接</p>
+                  </div>
+                  <div class="extract-field">
+                    <p class="block-label">链接 2</p>
+                    <p class="block-value placeholder">未识别；后续可手动替换为图片或作品封面</p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="extract-card">
+                <div class="extract-card-head">
+                  <h3>技能 / 证书 / 其他</h3>
+                  <button class="edit-icon" type="button" aria-label="编辑技能证书和奖项">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4 20h4.2L18.7 9.5a2.4 2.4 0 0 0 0-3.4l-.8-.8a2.4 2.4 0 0 0-3.4 0L4 15.8V20Z" stroke="currentColor" stroke-linejoin="round"/>
+                      <path d="M13.5 6.3l4.2 4.2" stroke="currentColor" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="extract-grid three">
+                  <div class="extract-field">
+                    <p class="block-label">技能</p>
+                    <p class="block-value placeholder">未识别</p>
+                  </div>
+                  <div class="extract-field">
+                    <p class="block-label">证书</p>
+                    <p class="block-value placeholder">未识别</p>
+                  </div>
+                  <div class="extract-field">
+                    <p class="block-label">奖项</p>
+                    <p class="block-value placeholder">未识别</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="bottom-bar">
+            <button class="next-btn is-muted" type="button">确认信息，继续选择模板 →</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
