@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { mapResumeSdkResponseToResumeData } from "./resumesdk-mapper.ts";
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -33,6 +34,38 @@ export function buildResumeSdkTencentHeaders({
     "request-id": requestId,
     "X-Date": dateTime,
     Authorization: `{"id": "${secretId}", "x-date": "${dateTime}" , "signature": "${signature}"}`,
+  };
+}
+
+export async function parseResumeFileWithResumeSdk(file: File, env: EnvLike = process.env) {
+  const config = getResumeSdkConfig(env);
+  const dateTime = new Date().toUTCString();
+  const requestId = cryptoRandomId();
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const response = await fetch(config.apiUrl, {
+    method: "POST",
+    headers: buildResumeSdkTencentHeaders({
+      ...config,
+      dateTime,
+      requestId,
+    }),
+    body: JSON.stringify({
+      file_name: file.name,
+      file_base64: buffer.toString("base64"),
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`ResumeSDK 解析失败：${response.status}`);
+  }
+
+  const body = await response.json();
+  const data = mapResumeSdkResponseToResumeData(body);
+
+  return {
+    data,
+    sourceText: body?.result?.raw_text || "",
+    warnings: [] as string[],
   };
 }
 

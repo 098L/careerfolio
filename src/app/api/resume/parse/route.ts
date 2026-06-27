@@ -2,6 +2,7 @@ import { sampleResumeData } from "@/data/sampleResumeData";
 import { extractResumeSourceFromFormData } from "@/lib/resume-input";
 import { parseResumeWithLLM } from "@/lib/llm-resume-parser";
 import type { ResumeParseResponse } from "@/lib/resume-parse-response";
+import { isResumeSdkConfigured, parseResumeFileWithResumeSdk } from "@/lib/resumesdk-client";
 import { recommendTemplate } from "@/lib/template-recommendation";
 
 export const runtime = "nodejs";
@@ -17,6 +18,36 @@ export async function POST(request: Request) {
   try {
     const inputStartedAt = performance.now();
     const formData = await request.formData();
+    const pdfFile = formData.get("pdfFile");
+
+    if (pdfFile instanceof File && pdfFile.size > 0 && isResumeSdkConfigured()) {
+      inputMs = elapsedMs(inputStartedAt);
+      const resumeSdkStartedAt = performance.now();
+      const parsed = await parseResumeFileWithResumeSdk(pdfFile);
+      llmMs = elapsedMs(resumeSdkStartedAt);
+      const recommendation = recommendTemplate(parsed.data);
+
+      return Response.json({
+        data: parsed.data,
+        sourceText: parsed.sourceText,
+        warnings: parsed.warnings,
+        recommendation,
+        inputKind: "pdf",
+        usedFallback: false,
+        diagnostics: {
+          inputMs,
+          pdfExtractMs: undefined,
+          llmMs,
+          llmProvider: "ResumeSDK",
+          llmModel: "ResumeSDK Parser",
+          inputMode: "file",
+          normalizeMs,
+          totalMs: elapsedMs(startedAt),
+          llmRetry,
+        },
+      } satisfies ResumeParseResponse);
+    }
+
     const source = await extractResumeSourceFromFormData(formData);
     inputMs = elapsedMs(inputStartedAt);
 
