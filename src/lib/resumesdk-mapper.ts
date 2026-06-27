@@ -1,4 +1,5 @@
 import { normalizeResumeData } from "./resume-normalizer.ts";
+import { normalizeResumeDisplayText } from "./resume-text-format.ts";
 import type { ResumeData } from "@/types/resume";
 
 type UnknownRecord = Record<string, unknown>;
@@ -35,10 +36,10 @@ export function mapResumeSdkResponseToResumeData(response: unknown): ResumeData 
       const content = text(item.job_content);
 
       return {
-        rawText: compactList([
+        rawText: normalizeResumeDisplayText(compactList([
           formatHeader([company, text(item.job_dept), role, formatPeriod(startDate, endDate)]),
           content,
-        ]).join("\n"),
+        ]).join("\n")),
         company,
         role,
         startDate,
@@ -54,11 +55,11 @@ export function mapResumeSdkResponseToResumeData(response: unknown): ResumeData 
       const responsibility = text(item.proj_resp);
 
       return {
-        rawText: compactList([
+        rawText: normalizeResumeDisplayText(compactList([
           formatHeader([text(item.proj_name), text(item.proj_cpy), text(item.proj_position), formatPeriod(startDate, endDate)]),
           content,
           responsibility,
-        ]).join("\n"),
+        ]).join("\n")),
         title: text(item.proj_name),
         role: text(item.proj_position),
         period: formatPeriod(startDate, endDate),
@@ -85,9 +86,10 @@ function normalizeProfileLinks(result: UnknownRecord) {
 }
 
 function normalizeSkills(result: UnknownRecord) {
-  const skills = arrayOfRecords(result.skills_objs)
-    .map((item) => text(item.skill_name) || text(item.skills_name) || text(item.name))
-    .filter(Boolean);
+  const explicitSkillText = text(result.cont_job_skill);
+  const skills = explicitSkillText
+    ? splitSkillText(explicitSkillText)
+    : [];
   const certificates = arrayOfRecords(result.all_cert_objs)
     .map((item) => text(item.cert_name))
     .filter(Boolean);
@@ -102,6 +104,13 @@ function normalizeSkills(result: UnknownRecord) {
   }
 
   return groups;
+}
+
+function splitSkillText(value: string) {
+  return value
+    .split(/[、,，;；\n\r]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 function formatHeader(parts: string[]) {

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { mapResumeSdkResponseToResumeData } from "./resumesdk-mapper.ts";
 
-test("mapResumeSdkResponseToResumeData maps basic info, internships, projects and skills", () => {
+test("mapResumeSdkResponseToResumeData maps basic info, internships, projects and explicit skills", () => {
   const data = mapResumeSdkResponseToResumeData({
     status: { code: 200, message: "success" },
     result: {
@@ -12,6 +12,7 @@ test("mapResumeSdkResponseToResumeData maps basic info, internships, projects an
       phone: "13800138000",
       cont_my_desc: "AI 产品方向候选人。",
       raw_text: "原始简历文本",
+      cont_job_skill: "Figma、SQL",
       education_objs: [
         {
           edu_college: "北京大学",
@@ -66,4 +67,20 @@ test("mapResumeSdkResponseToResumeData maps basic info, internships, projects an
   assert.match(data.experiences[1].rawText || "", /学习机应用商店/);
   assert.equal(data.projects[0].title, "职业主页设计");
   assert.equal(data.skills[0].items.join(","), "Figma,SQL");
+});
+
+test("mapResumeSdkResponseToResumeData ignores inferred skills when no explicit skill section exists", () => {
+  const data = mapResumeSdkResponseToResumeData({
+    status: { code: 200, message: "success" },
+    result: {
+      name: "张三",
+      skills_objs: [
+        { skill_name: "用户需求挖掘" },
+        { skill_name: "模型训练" },
+        { skill_name: "商业化" },
+      ],
+    },
+  });
+
+  assert.equal(data.skills.length, 0);
 });
