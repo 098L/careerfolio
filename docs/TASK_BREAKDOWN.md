@@ -23,6 +23,7 @@
 
 ## Phase 2: Template System
 
+- 当前先跑通 `Growth Story` 单模板闭环。
 - 定义 `ResumeData`、`TemplateMeta`、`SiteTemplateId`。
 - 创建 `sampleResumeData`。
 - 实现模板选择卡片。

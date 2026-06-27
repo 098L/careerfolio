@@ -17,6 +17,7 @@
 
 | Name | Link | Purpose | License | Usage |
 | --- | --- | --- | --- | --- |
+| Portfolio (Community) | https://www.figma.com/design/D5XwFdutkL36NZkMIhFKx9/Portfolio--Community-?node-id=0-1 | Growth Story 视觉和结构参考 | Figma Community resource; 上线前需复核作者授权 | 作为视觉参考重写为 React/Tailwind 模板包，未直接并入 Figma 导出的绝对定位代码 |
 
 ## Usage Rules
 

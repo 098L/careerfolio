@@ -32,3 +32,11 @@
 决定：第一阶段只做工程和文档，不提前定最终视觉。
 
 原因：用户会另开前端线程和 GPT 细化视觉风格、模块和参考图。主工程等待设计结论后再进入页面实现。
+
+## 2026-06-27: 先跑通 Growth Story 单模板闭环
+
+决定：先基于 Figma Community 的 Portfolio 设计实现 `Growth Story`，不同时推进三个模板。
+
+原因：用户希望先验证一条完整路径：Figma 设计来源 -> React/Tailwind 模板包 -> `ResumeData` 数据驱动 -> 页面预览。这样可以先确认模板包方法可行，再扩展 `Project Pro` 和 `Portfolio Grid`。
+
+实现边界：保留 Figma 的暖黄色背景、深蓝大字、圆形头像、about / timeline / work / contact 结构；代码不使用 Figma 导出的绝对定位，而是重写成响应式语义化 React 组件。
