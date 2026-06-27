@@ -1,8 +1,8 @@
 import type { SiteTemplateId } from "@/types/resume";
 
-import { growthStoryMeta } from "./growth-story/meta";
-import { portfolioGridMeta } from "./portfolio-grid/meta";
-import { projectProMeta } from "./project-pro/meta";
+import { growthStoryMeta } from "./growth-story/meta.ts";
+import { portfolioGridMeta } from "./portfolio-grid/meta.ts";
+import { projectProMeta } from "./project-pro/meta.ts";
 
 export type TemplateRegistryItem = {
   id: SiteTemplateId;

@@ -17,8 +17,8 @@
 
 | Name | Link | Purpose | License | Usage |
 | --- | --- | --- | --- | --- |
-| Portfolio (Community) | https://www.figma.com/design/D5XwFdutkL36NZkMIhFKx9/Portfolio--Community-?node-id=0-1 | Growth Story 视觉和结构参考 | Figma Community resource; 上线前需复核作者授权 | 作为视觉参考重写为 React/Tailwind 模板包，未直接并入 Figma 导出的绝对定位代码 |
-| Portfolio Website Sample (Community) | https://www.figma.com/design/Yx1p0vnTortOHSfX6WscVU/Portfolio-Website-Sample--Community-?node-id=1-3 | Project Pro 视觉和结构参考 | Figma Community resource; 上线前需复核作者授权 | 作为项目经历型模板的视觉参考重写，当前需在 Figma MCP 恢复后复核 |
+| Picto - Personal Portfolio Free Template (Community) | https://www.figma.com/design/7GD2KOFr8sTH3QbSucxzR1/Picto---Personal-Portfolio-Free-Template--Community---Community-?node-id=2-5 | Growth Story 视觉和结构参考 | Figma Community resource; 上线前需复核作者授权 | MCP 已读取 frame `135:701`，作为视觉参考重写为 React/Tailwind 模板包 |
+| Portfolio Website Sample (Community) | https://www.figma.com/design/Yx1p0vnTortOHSfX6WscVU/Portfolio-Website-Sample--Community-?node-id=1-3 | Project Pro 视觉和结构参考 | Figma Community resource; 上线前需复核作者授权 | MCP 已读取 frame `3:131`，作为项目经历型模板的视觉参考重写 |
 | Vibrant Designer Portfolio (Community) | https://www.figma.com/site/1i5A8apjfK9Kz0cUu6Lmg1/Vibrant-Designer-Portfolio--Community-?node-id=0-1 | Portfolio Grid 视觉和结构参考 | Figma Community resource; 上线前需复核作者授权 | 作为作品宫格型模板的视觉参考重写，当前需补截图或设计上下文复核 |
 
 ## Usage Rules
