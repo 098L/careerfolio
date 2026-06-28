@@ -30,11 +30,13 @@
 -> 在线 Demo
 ```
 
-## 首发模板
+## 首发模板体系
 
-- `Project Pro`：项目经历主导，突出项目、实习、成果和技能。
-- `Growth Story`：成长叙事主导，突出个人特质、转向逻辑和证据。
-- `Portfolio Grid`：作品成果主导，突出作品、Demo、图片和链接。
+模板体系分为三类类别 ID，每类未来保留两个具体模板槽位：
+
+- `project`：项目经历型，当前已有 `project-pro`，未来补第 2 个。
+- `growth`：成长叙事型，当前已有 `growth-story` 和 `growth-warm`。
+- `portfolio`：作品宫格型，当前已有 `portfolio-grid`，未来补第 2 个。
 
 ## 成功标准
 

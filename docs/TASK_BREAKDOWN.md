@@ -23,13 +23,13 @@
 
 ## Phase 2: Template System
 
-- 当前先跑通 `Growth Story` 单模板闭环。
-- 定义 `ResumeData`、`TemplateMeta`、`SiteTemplateId`。
+- 当前先跑通 4 个已给模板在三类模板方向中的选择和预览闭环。
+- 定义 `ResumeData`、`TemplateCategoryId`、`SiteTemplateId`。
 - 创建 `sampleResumeData`。
 - 实现模板选择卡片。
-- 实现 `Project Pro` 模板。
-- 实现 `Growth Story` 模板。
-- 实现 `Portfolio Grid` 模板。
+- 实现 `project-pro` 项目型模板。
+- 实现 `growth-story` / `growth-warm` 两个成长叙事型模板。
+- 实现 `portfolio-grid` 作品宫格型模板。
 - 支持同一份数据切换模板。
 
 ## Phase 3: Resume Flow
