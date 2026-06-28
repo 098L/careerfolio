@@ -13,18 +13,35 @@ export type TemplateImageOverride = {
 };
 
 export type TemplateComposition = {
+  heroKicker?: string;
   heroHeadline?: string;
+  heroIntro?: string;
+  heroSubline?: string;
   about?: string;
+  growthPath?: {
+    period: string;
+    title: string;
+    description: string;
+  }[];
   featuredProjectTitles?: string[];
+  featuredProjectRefs?: string[];
+  selectedProjectTitles?: string[];
+  selectedWorkTitles?: string[];
+  projectCards?: {
+    ref: string;
+    title?: string;
+    metaMain?: string;
+    techStack?: string;
+    bodyParagraphs?: string[];
+  }[];
+  traitCards?: {
+    title: string;
+    description: string;
+    evidence?: string;
+  }[];
+  contactNote?: string;
   timelineOrder?: string[];
   warnings?: string[];
-};
-
-export type TemplateOverrides = {
-  templateId: SiteTemplateId;
-  imageOverrides: Record<string, TemplateImageOverride>;
-  hiddenModuleIds: string[];
-  composition?: TemplateComposition;
 };
 
 export type ResumeSourceBlockType = "profile" | "education" | "experience" | "project" | "skills" | "unknown";

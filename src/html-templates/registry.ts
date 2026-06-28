@@ -22,7 +22,7 @@ export const htmlTemplatePackages: Record<SiteTemplateId, HtmlTemplateRuntimePac
     id: "growth-warm",
     name: "Growth Warm",
     markerClass: "cf-html-growth-warm",
-    render: buildGrowthWarmHtml,
+    render: (data, options) => buildGrowthWarmHtml(data, options?.composition),
   },
   "portfolio-grid": {
     id: "portfolio-grid",
