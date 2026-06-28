@@ -1557,6 +1557,179 @@ textarea {
   color: #a96500;
 }
 
+.cf-html-workbench {
+  position: sticky;
+  top: 88px;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.6fr);
+  gap: 12px;
+  margin: 16px 0 14px;
+  padding: 12px;
+  border: 1px solid rgba(238, 228, 215, 0.92);
+  border-radius: 22px;
+  background: rgba(255, 253, 248, 0.94);
+  box-shadow: 0 18px 44px rgba(79, 56, 25, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.cf-ai-panel,
+.cf-edit-panel {
+  border: 1px solid rgba(238, 228, 215, 0.78);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 14px;
+}
+
+.cf-ai-panel h2,
+.cf-edit-panel h2 {
+  margin: 2px 0 0;
+  font-size: 16px;
+}
+
+.cf-edit-panel p {
+  color: var(--cf-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+
+.cf-ai-messages {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  max-height: 42px;
+  overflow: auto;
+}
+
+.cf-ai-message {
+  width: fit-content;
+  max-width: min(680px, 100%);
+  border: 1px solid rgba(238, 228, 215, 0.92);
+  border-radius: 14px;
+  background: rgba(255, 250, 243, 0.78);
+  color: var(--cf-muted);
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.cf-ai-message.is-user {
+  justify-self: end;
+  border-color: rgba(230, 162, 58, 0.45);
+  background: var(--cf-gold-soft);
+  color: #8d5600;
+}
+
+.cf-ai-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.cf-ai-input-row textarea {
+  min-height: 48px;
+  resize: vertical;
+  border: 1px solid #eadbc7;
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.86);
+  color: var(--cf-text);
+  outline: none;
+  padding: 11px 12px;
+}
+
+.cf-ai-input-row textarea:focus {
+  border-color: #e9b253;
+  box-shadow: 0 0 0 3px rgba(246, 199, 97, 0.18);
+}
+
+.cf-ai-input-row button,
+.cf-edit-actions button,
+.cf-primary-action.compact {
+  border: 1px solid #eadbc7;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--cf-text);
+  font-size: 13px;
+  font-weight: 850;
+  min-height: 42px;
+  padding: 0 16px;
+}
+
+.cf-ai-input-row button,
+.cf-edit-actions button.primary,
+.cf-primary-action.compact {
+  border-color: #f3bc52;
+  background: linear-gradient(135deg, #ffd66e, #f5b93c);
+  color: #24170a;
+}
+
+.cf-ai-input-row button:disabled,
+.cf-edit-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cf-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cf-html-warnings {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.cf-html-warnings p,
+.cf-html-error {
+  border: 1px solid rgba(230, 162, 58, 0.32);
+  border-radius: 14px;
+  background: rgba(255, 240, 204, 0.56);
+  color: #8d5600;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  padding: 10px 14px;
+}
+
+.cf-html-preview-shell {
+  margin: 18px calc(50% - 50vw) 0;
+  background: #f3f3f3;
+  border-top: 1px solid var(--cf-line);
+  min-height: 72vh;
+}
+
+.cf-html-preview-frame {
+  display: block;
+  width: 100%;
+  min-height: 82vh;
+  border: 0;
+  background: #f3f3f3;
+}
+
+.cf-empty-preview {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 96px 0;
+  text-align: center;
+}
+
+.cf-empty-preview p {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.cf-empty-preview span {
+  color: var(--cf-muted);
+}
+
 @media (max-width: 980px) {
   .cf-page {
     width: min(100% - 28px, 720px);
@@ -1606,6 +1779,14 @@ textarea {
   }
 
   .cf-template-options {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-html-workbench {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-ai-input-row {
     grid-template-columns: 1fr;
   }
 

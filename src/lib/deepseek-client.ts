@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
-type DeepSeekTask = "parse" | "compose";
+type DeepSeekTask = "parse" | "compose" | "generate-html";
 type EnvLike = Record<string, string | undefined>;
 
 let deepSeekClient: OpenAI | null = null;
@@ -30,6 +30,10 @@ export function getDeepSeekModelName(task: DeepSeekTask, env: EnvLike = process.
     return env.DEEPSEEK_PARSE_MODEL || env.DEEPSEEK_MODEL || "deepseek-v4-pro";
   }
 
+  if (task === "generate-html") {
+    return env.DEEPSEEK_HTML_MODEL || env.DEEPSEEK_MODEL || "deepseek-v4-pro";
+  }
+
   return env.DEEPSEEK_COMPOSE_MODEL || env.DEEPSEEK_MODEL || "deepseek-v4-pro";
 }
 
@@ -40,6 +44,23 @@ export async function completeResumeJsonWithDeepSeek(messages: ChatMessage[], ta
     messages,
     response_format: { type: "json_object" },
     temperature: 0.2,
+  });
+
+  const content = completion.choices[0]?.message.content;
+
+  if (!content) {
+    throw new Error("DeepSeek 未返回可解析内容。");
+  }
+
+  return content;
+}
+
+export async function completeResumeTextWithDeepSeek(messages: ChatMessage[], task: DeepSeekTask = "generate-html") {
+  const model = getDeepSeekModelName(task);
+  const completion = await getDeepSeekClient().chat.completions.create({
+    model,
+    messages,
+    temperature: 0.3,
   });
 
   const content = completion.choices[0]?.message.content;
