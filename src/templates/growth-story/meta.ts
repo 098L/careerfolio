@@ -1,7 +1,7 @@
 export const growthStoryMeta = {
   id: "growth-story",
-  name: "Growth Story",
-  category: "trait",
+  name: "淡雅职业",
+  categoryId: "growth",
   description: "突出个人特质、成长路径和职业转向逻辑的求职展示页模板。",
   suitableFor: ["转专业或复合背景", "经历较分散", "希望讲清个人动机和成长路径"],
   source: {

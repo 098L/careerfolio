@@ -3,7 +3,9 @@ export type ResumeLink = {
   url: string;
 };
 
-export type SiteTemplateId = "project-pro" | "growth-story" | "portfolio-grid";
+export type TemplateCategoryId = "project" | "growth" | "portfolio";
+
+export type SiteTemplateId = "project-pro" | "growth-story" | "growth-warm" | "portfolio-grid";
 
 export type TemplateImageOverride = {
   src: string;
@@ -60,6 +62,7 @@ export type ResumeData = {
     sourceBlockId?: string;
     rawText?: string;
     company: string;
+    department?: string;
     role: string;
     startDate?: string;
     endDate?: string;
@@ -71,6 +74,8 @@ export type ResumeData = {
     rawText?: string;
     title: string;
     role?: string;
+    organization?: string;
+    location?: string;
     period?: string;
     summary: string;
     problem?: string;

@@ -1,7 +1,7 @@
 export const portfolioGridMeta = {
   id: "portfolio-grid",
-  name: "Portfolio Grid",
-  category: "portfolio",
+  name: "多巴胺",
+  categoryId: "portfolio",
   description: "突出作品、截图、链接和成果入口的视觉作品集模板。",
   suitableFor: ["有作品链接或截图", "有 Demo、报告、设计稿", "希望用视觉证据快速建立信任"],
   source: {

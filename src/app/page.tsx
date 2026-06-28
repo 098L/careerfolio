@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CareerfolioShell, SparkIcon } from "@/components/careerfolio/Shell";
 import { TemplatePreview } from "@/components/careerfolio/TemplatePreview";
+import type { TemplatePreviewVariant } from "@/templates/registry";
 
 export default function Home() {
   return (
@@ -56,17 +57,17 @@ export default function Home() {
             <HomeTemplateCard
               copy="突出项目成果与实践能力，适合项目经历丰富的你。"
               title="项目经历型"
-              variant="project"
+              variant="project-minimal"
             />
             <HomeTemplateCard
               copy="用成长路径和个人特质打动面试官，适合转专业或复合背景的你。"
               title="成长叙事型"
-              variant="growth"
+              variant="growth-picto"
             />
             <HomeTemplateCard
               copy="用作品和可视化成果说话，适合设计、开发、研究等方向的你。"
               title="Portfolio Grid"
-              variant="grid"
+              variant="portfolio-vibrant"
             />
           </div>
         </div>
@@ -104,7 +105,7 @@ function HomeTemplateCard({
 }: {
   copy: string;
   title: string;
-  variant: "project" | "growth" | "grid";
+  variant: TemplatePreviewVariant;
 }) {
   return (
     <article className="cf-template-card">

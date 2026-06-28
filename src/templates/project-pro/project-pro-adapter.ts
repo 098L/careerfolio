@@ -5,12 +5,23 @@ type ProjectView = ResumeData["projects"][number] & {
   id: string;
   sourceIndex: number;
   image: TemplateImageOverride;
+  meta: string;
+  bodyParagraphs: string[];
 };
 
 type ExperienceView = ResumeData["experiences"][number] & {
   id: string;
   sourceIndex: number;
   period: string;
+  title: string;
+};
+
+type EducationView = ResumeData["education"][number] & {
+  id: string;
+  period: string;
+  title: string;
+  subtitle: string;
+  summary: string;
 };
 
 export const projectProDefaultImages: Record<string, TemplateImageOverride> = {
@@ -34,13 +45,19 @@ export const projectProDefaultImages: Record<string, TemplateImageOverride> = {
 
 export function buildProjectProViewModel(data: ResumeData, overrides?: TemplateOverrides) {
   const projects = data.projects
-    .map<ProjectView>((project, index) => ({
-      ...project,
-      summary: project.rawText || compactText([project.summary, project.problem, ...(project.actions || []), project.result]),
-      id: `project:${index}`,
-      sourceIndex: index,
-      image: resolveImage(overrides, `project:${index}`),
-    }))
+    .map<ProjectView>((project, index) => {
+      const summary = project.rawText || compactText([project.summary, project.problem, ...(project.actions || [])]);
+
+      return {
+        ...project,
+        summary,
+        id: `project:${index}`,
+        sourceIndex: index,
+        image: resolveImage(overrides, `project:${index}`),
+        meta: formatProjectMeta(project),
+        bodyParagraphs: buildProjectBodyParagraphs(summary, project.result),
+      };
+    })
     .filter((project) => !isTemplateModuleHidden(overrides, project.id));
 
   const orderedProjects = applyProjectOrder(projects, overrides?.composition?.featuredProjectTitles);
@@ -52,8 +69,20 @@ export function buildProjectProViewModel(data: ResumeData, overrides?: TemplateO
       id: `experience:${index}`,
       sourceIndex: index,
       period: formatPeriod(experience.startDate, experience.endDate),
+      title: formatExperienceTitle(experience),
     }))
     .filter((experience) => !isTemplateModuleHidden(overrides, experience.id));
+
+  const education = data.education
+    .map<EducationView>((item, index) => ({
+      ...item,
+      id: `education:${index}`,
+      period: formatPeriod(item.startDate, item.endDate),
+      title: item.school,
+      subtitle: compactText([item.degree, item.major]).replace(/\n/g, " / "),
+      summary: item.rawText || compactText(item.highlights || []),
+    }))
+    .filter((item) => !isTemplateModuleHidden(overrides, item.id));
 
   const contactLinks: ResumeLink[] = [
     data.profile.email ? { label: "Email", url: `mailto:${data.profile.email}` } : null,
@@ -76,11 +105,32 @@ export function buildProjectProViewModel(data: ResumeData, overrides?: TemplateO
     ],
     featuredProjects: orderedProjects.slice(0, 2),
     otherProjects: orderedProjects.slice(2),
+    education,
     experiences,
     skills: data.skills,
     contactLinks,
     contactImage: resolveImage(overrides, "contact"),
   };
+}
+
+function formatProjectMeta(project: ResumeData["projects"][number]) {
+  const place = compactText([project.organization, project.location]).replace(/\n/g, " / ");
+  return compactText([project.period, place]).replace(/\n/g, " · ");
+}
+
+function formatExperienceTitle(experience: ResumeData["experiences"][number]) {
+  return compactText([experience.company, experience.department, experience.role]).replace(/\n/g, " - ");
+}
+
+function buildProjectBodyParagraphs(summary: string, result?: string) {
+  return [...splitParagraphs(summary), result?.trim()].filter((item): item is string => Boolean(item));
+}
+
+function splitParagraphs(value: string) {
+  return value
+    .split(/\n{1,}/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 }
 
 function resolveImage(overrides: TemplateOverrides | undefined, slotId: string): TemplateImageOverride {

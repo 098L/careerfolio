@@ -1,4 +1,4 @@
-import type { ResumeData, SiteTemplateId, TemplateOverrides } from "@/types/resume";
+import type { ResumeData, SiteTemplateId, TemplateCategoryId, TemplateOverrides } from "@/types/resume";
 
 export type ResumeParseDiagnostics = {
   inputMs: number;
@@ -17,6 +17,7 @@ export type ResumeParseResponse = {
   sourceText: string;
   warnings: string[];
   recommendation: {
+    categoryId: TemplateCategoryId;
     templateId: SiteTemplateId;
     reason: string;
   };

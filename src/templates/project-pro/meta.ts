@@ -1,7 +1,7 @@
 export const projectProMeta = {
   id: "project-pro",
-  name: "Project Pro",
-  category: "project",
+  name: "极简",
+  categoryId: "project",
   description: "突出项目经历、个人贡献和结果证据的求职展示页模板。",
   suitableFor: ["项目经历较丰富", "希望突出实践结果", "适合产品、开发、研究类候选人"],
   source: {

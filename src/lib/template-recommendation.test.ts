@@ -27,6 +27,7 @@ test("recommendTemplate prefers portfolio grid when work links are strong", () =
     ],
   });
 
+  assert.equal(recommendation.categoryId, "portfolio");
   assert.equal(recommendation.templateId, "portfolio-grid");
   assert.match(recommendation.reason, /作品/);
 });
@@ -40,6 +41,7 @@ test("recommendTemplate prefers growth story when traits outweigh projects", () 
     ],
   });
 
+  assert.equal(recommendation.categoryId, "growth");
   assert.equal(recommendation.templateId, "growth-story");
   assert.match(recommendation.reason, /成长/);
 });
@@ -54,6 +56,7 @@ test("recommendTemplate falls back to project pro for project-heavy resumes", ()
     ],
   });
 
+  assert.equal(recommendation.categoryId, "project");
   assert.equal(recommendation.templateId, "project-pro");
   assert.match(recommendation.reason, /项目/);
 });

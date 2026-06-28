@@ -13,6 +13,7 @@ import {
 } from "@/lib/template-overrides";
 import { recommendTemplate } from "@/lib/template-recommendation";
 import { GrowthStoryTemplate } from "@/templates/growth-story/Template";
+import { GrowthWarmTemplate } from "@/templates/growth-warm/Template";
 import { PortfolioGridTemplate } from "@/templates/portfolio-grid/Template";
 import { ProjectProTemplate } from "@/templates/project-pro/Template";
 import { getTemplateRegistryItem, templateRegistry } from "@/templates/registry";
@@ -169,6 +170,7 @@ export function PreviewClient() {
       sourceText: result?.sourceText || "",
       warnings: result?.warnings || [],
       recommendation: {
+        categoryId: getTemplateRegistryItem(nextTemplateId).categoryId,
         templateId: nextTemplateId,
         reason: `你切换到了 ${getTemplateRegistryItem(nextTemplateId).label}，预览将使用同一份简历重新渲染。`,
       },
@@ -260,6 +262,17 @@ function SelectedTemplate({
 
   if (templateId === "portfolio-grid") {
     return <PortfolioGridTemplate {...sharedProps} />;
+  }
+
+  if (templateId === "growth-warm") {
+    return (
+      <GrowthWarmTemplate
+        {...sharedProps}
+        onAddExperience={onAddExperience}
+        onDeleteExperience={onDeleteExperience}
+        onEditExperience={onEditExperience}
+      />
+    );
   }
 
   return (

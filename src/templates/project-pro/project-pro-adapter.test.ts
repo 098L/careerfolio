@@ -15,6 +15,7 @@ const resumeData: ResumeData = {
   experiences: [
     {
       company: "Campus Lab",
+      department: "Product Team",
       role: "Product Intern",
       startDate: "2024",
       endDate: "2025",
@@ -23,7 +24,15 @@ const resumeData: ResumeData = {
     },
   ],
   projects: [
-    { title: "A", summary: "Project A", result: "Result A" },
+    {
+      title: "A",
+      organization: "Studio A",
+      location: "Shanghai",
+      period: "2024.03 - 2024.06",
+      summary: "Project A",
+      result: "Result A",
+      tags: ["Research", "Prototype"],
+    },
     { title: "B", summary: "Project B", result: "Result B" },
     { title: "C", summary: "Project C", result: "Result C" },
   ],
@@ -60,4 +69,38 @@ test("buildProjectProViewModel keeps contact and default images safe", () => {
 
   assert.equal(viewModel.contactLinks[0]?.label, "Email");
   assert.match(viewModel.hero.image.src, /^https:\/\//);
+});
+
+test("buildProjectProViewModel exposes project meta, education, and nonduplicated summary", () => {
+  const viewModel = buildProjectProViewModel({
+    ...resumeData,
+    education: [
+      {
+        school: "南方城市大学",
+        degree: "本科",
+        major: "信息管理与信息系统",
+        startDate: "2021.09",
+        endDate: "2025.06",
+        highlights: ["GPA 3.7 / 4.0", "校级创新项目负责人"],
+      },
+    ],
+  });
+
+  assert.equal(viewModel.featuredProjects[0]?.meta, "2024.03 - 2024.06 · Studio A / Shanghai");
+  assert.equal(viewModel.featuredProjects[0]?.summary, "Project A");
+  assert.equal(viewModel.featuredProjects[0]?.result, "Result A");
+  assert.equal(viewModel.education.length, 1);
+  assert.equal(viewModel.education[0]?.title, "南方城市大学");
+});
+
+test("buildProjectProViewModel uses plain project body paragraphs without keyword tags", () => {
+  const viewModel = buildProjectProViewModel(resumeData);
+
+  assert.deepEqual(viewModel.featuredProjects[0]?.bodyParagraphs, ["Project A", "Result A"]);
+});
+
+test("buildProjectProViewModel formats work titles as company, department, role", () => {
+  const viewModel = buildProjectProViewModel(resumeData);
+
+  assert.equal(viewModel.experiences[0]?.title, "Campus Lab - Product Team - Product Intern");
 });
