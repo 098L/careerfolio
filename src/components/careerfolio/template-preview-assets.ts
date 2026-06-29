@@ -1,4 +1,4 @@
-import type { TemplatePreviewVariant } from "@/templates/registry";
+import type { TemplatePreviewVariant } from "@/html-templates/catalog";
 
 type TemplatePreviewAsset = {
   alt: string;

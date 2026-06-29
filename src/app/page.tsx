@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { CareerfolioShell, SparkIcon } from "@/components/careerfolio/Shell";
 import { TemplatePreview } from "@/components/careerfolio/TemplatePreview";
-import type { TemplatePreviewVariant } from "@/templates/registry";
+import type { TemplatePreviewVariant } from "@/html-templates/catalog";
 
 export default function Home() {
   return (

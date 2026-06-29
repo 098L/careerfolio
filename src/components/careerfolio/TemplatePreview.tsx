@@ -1,7 +1,7 @@
-import { growthStoryDefaultImages } from "@/templates/growth-story/growth-story-adapter";
-import { growthWarmDefaultImages } from "@/templates/growth-warm/growth-warm-adapter";
-import { portfolioGridDefaultImages } from "@/templates/portfolio-grid/portfolio-grid-adapter";
-import type { TemplatePreviewVariant } from "@/templates/registry";
+import { growthStoryDefaultImages } from "@/html-templates/growth-story/view-model";
+import { growthWarmDefaultImages } from "@/html-templates/growth-warm/view-model";
+import { portfolioGridDefaultImages } from "@/html-templates/portfolio-grid/view-model";
+import type { TemplatePreviewVariant } from "@/html-templates/catalog";
 import { templatePreviewAssets } from "./template-preview-assets";
 
 type TemplatePreviewProps = {

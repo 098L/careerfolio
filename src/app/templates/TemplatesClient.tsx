@@ -14,7 +14,7 @@ import {
 } from "@/lib/client-storage";
 import type { ResumeParseResponse } from "@/lib/resume-parse-response";
 import { recommendTemplate } from "@/lib/template-recommendation";
-import { getTemplateCategory, getTemplateRegistryItem, templateCategories } from "@/templates/registry";
+import { getTemplateCategory, getTemplateRegistryItem, templateCategories } from "@/html-templates/catalog";
 import type { SiteTemplateId } from "@/types/resume";
 
 export function TemplatesClient() {
