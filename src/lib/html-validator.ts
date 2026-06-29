@@ -52,10 +52,11 @@ export function validateGeneratedHtml(html: string, data: ResumeData): Validatio
 
   const hasProjectOrExperience =
     data.projects.some((project) => project.title && normalized.includes(project.title)) ||
-    data.experiences.some((exp) => exp.company && normalized.includes(exp.company));
+    data.experiences.some((exp) => exp.company && normalized.includes(exp.company)) ||
+    data.works.some((work) => work.title && normalized.includes(work.title));
 
   if (!hasProjectOrExperience) {
-    errors.push("HTML 中未找到任何项目标题或经历公司名。");
+    errors.push("HTML 中未找到任何项目标题、经历公司名或作品标题。");
   }
 
   if (!/<title>/i.test(normalized)) {

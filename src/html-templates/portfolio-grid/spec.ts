@@ -14,6 +14,7 @@ export const portfolioGridHtmlPackage: HtmlTemplatePackage = {
     "顶部右侧固定三个圆底 tab：Home、Work、About。",
     "Hero 只有巨大的 Portfolio 字样、序号和候选人姓名。",
     "作品区是每行左侧白底说明、右侧强色彩视觉面板，不是普通卡片宫格。",
+    "当前多巴胺 Figma site 文件需要可访问的设计上下文后继续校准；在此之前保持高饱和作品索引骨架，不凭空改成别的模板。",
   ],
   cssContract: [
     "CSS 内联在 head/style；不引用外部 CSS、JS、字体服务或 Tailwind CDN。",
@@ -24,6 +25,7 @@ export const portfolioGridHtmlPackage: HtmlTemplatePackage = {
     "必须包含 hero、works、signals、contact、footer。",
     "Works 优先使用 works，缺 works 时使用 projects 作为 case study。",
     "Signals 使用 skills 分组，不显示无事实来源的能力标签。",
+    "中英文切换：Home/Work/About 这类短导航可保留英文，作品摘要和能力说明跟随简历语言。",
   ],
   contentContract: [
     "只能使用 ResumeData 中已有事实和链接。",

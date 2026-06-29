@@ -15,6 +15,7 @@ import { recommendTemplate } from "@/lib/template-recommendation";
 import { getTemplateRegistryItem, templateRegistry } from "@/html-templates/catalog";
 import type { ResumeData, SiteTemplateId } from "@/types/resume";
 import { normalizePreviewResumeData, resolvePreviewGenerationMode } from "./preview-edit-model";
+import { resolvePreviewSrcDoc } from "./preview-src-doc";
 
 type PreviewState =
   | { kind: "loading" }
@@ -394,7 +395,14 @@ export function PreviewClient() {
         <iframe
           className="cf-html-preview-frame"
           ref={iframeRef}
-          srcDoc={state.kind === "ready" ? toPreviewHtml(state.html, isEditing) : loadingHtml()}
+          srcDoc={resolvePreviewSrcDoc({
+            editing: isEditing,
+            errorHtml: state.kind === "error" ? state.html : "",
+            loadingHtml: loadingHtml(),
+            readyHtml: state.kind === "ready" ? state.html : "",
+            stateKind: state.kind,
+            toEditableHtml: toPreviewHtml,
+          })}
           title="个人展示页预览"
         />
       </section>

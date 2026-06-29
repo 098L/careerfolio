@@ -217,7 +217,7 @@ ResumeData + templateId
 
 注意：
 
-- `/api/site/generate-html` 使用严格模式调用 `generateHtmlSite(..., { fallbackMode: "error" })`。
+- `/api/site/generate-html` 为 P0 demo 稳定性使用 `generateHtmlSite(..., { fallbackMode: "render" })`，模型异常时返回固定模板兜底 HTML；`generateHtmlSite` 仍保留 `fallbackMode: "error"` 给严格测试或后续生产化策略使用。
 - API `maxDuration` 已提升到 180 秒，给 pro 模型内容编排留出等待时间。
 - 生成器会先运行 `normalizeResumeData(data)`，补齐 `highlights/actions/tags` 等运行时可能缺失的数组字段。
 - DeepSeek `generate-html` 调用启用 JSON response format，降低模型返回整页 HTML 或夹杂解释文本的概率。

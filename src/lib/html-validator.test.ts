@@ -132,6 +132,29 @@ test("validateGeneratedHtml fails when no project or experience in HTML", () => 
   assert.ok(result.errors.some((e) => e.includes("项目") || e.includes("经历")));
 });
 
+test("validateGeneratedHtml passes when a portfolio resume only has works", () => {
+  const data: ResumeData = {
+    ...baseData,
+    experiences: [],
+    projects: [],
+    works: [
+      {
+        title: "交互作品集",
+        summary: "面向校招场景整理作品展示。",
+        link: "https://example.com/work",
+      },
+    ],
+  };
+  const html = buildValidHtml(data).replace(
+    '<div id="projects">\n    \n  </div>',
+    '<div id="works"><section><h2>交互作品集</h2><p>面向校招场景整理作品展示。</p></section></div>',
+  );
+
+  const result = validateGeneratedHtml(html, data);
+
+  assert.equal(result.valid, true);
+});
+
 test("validateGeneratedHtml warns on missing title", () => {
   const html = buildValidHtml().replace(/<title>.*?<\/title>/, "");
   const result = validateGeneratedHtml(html, baseData);
