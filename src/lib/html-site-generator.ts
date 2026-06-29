@@ -1,9 +1,9 @@
 import { getHtmlTemplatePackage, normalizeHtmlTemplateId } from "../html-templates/registry.ts";
-import { buildHtmlTemplateMessages } from "../html-templates/prompt.ts";
+import { buildHtmlTemplateMessages, buildHtmlTemplateRepairMessages } from "../html-templates/prompt.ts";
 import { completeResumeTextWithDeepSeek } from "./deepseek-client.ts";
 import { validateGeneratedHtml } from "./html-validator.ts";
 import type { ChatMessage } from "../html-templates/types.ts";
-import type { ResumeData, TemplateComposition } from "@/types/resume";
+import type { ResumeData, SiteTemplateId, TemplateComposition } from "@/types/resume";
 
 export type GenerateHtmlOptions = {
   instruction?: string;
@@ -38,21 +38,6 @@ export async function generateHtmlSite(
     warnings.push("未识别所选模板，已使用极简模板生成。");
   }
 
-  if (!options.instruction?.trim() && !options.previousHtml?.trim()) {
-    const html = templatePackage.render(data);
-    const validation = validateGeneratedHtml(html, data);
-
-    return {
-      html,
-      warnings: [...warnings, ...validation.errors, ...validation.warnings],
-      diagnostics: {
-        totalMs: Math.round(performance.now() - startedAt),
-        usedLlm: false,
-        usedFallback: false,
-      },
-    };
-  }
-
   const messages = buildHtmlTemplateMessages(data, normalizedTemplateId, {
     instruction: options.instruction,
     previousHtml: options.previousHtml,
@@ -67,7 +52,32 @@ export async function generateHtmlSite(
       throw new Error("AI 内容编排失败。");
     }
 
-    const html = templatePackage.render(data, { composition: composition.value });
+    let adaptedComposition = composition.value;
+    const contentValidation = validateTemplateContent(normalizedTemplateId, adaptedComposition);
+
+    if (!contentValidation.valid) {
+      const repairMessages = buildHtmlTemplateRepairMessages(data, normalizedTemplateId, adaptedComposition, contentValidation.errors, {
+        instruction: options.instruction,
+        previousHtml: options.previousHtml,
+      });
+      const repairedResponse = await completeHtml(repairMessages);
+      const repairedComposition = parseTemplateComposition(repairedResponse);
+
+      if (!repairedComposition.ok) {
+        warnings.push("AI 内容适配修复返回内容不是合法 JSON。");
+        throw new Error("AI 内容适配修复失败。");
+      }
+
+      const repairedValidation = validateTemplateContent(normalizedTemplateId, repairedComposition.value);
+      if (!repairedValidation.valid) {
+        warnings.push(...repairedValidation.errors.map((error) => `AI 内容适配仍不符合模板规则：${error}`));
+        throw new Error("AI 内容适配修复仍不符合模板密度规则。");
+      }
+
+      adaptedComposition = repairedComposition.value;
+    }
+
+    const html = templatePackage.render(data, { composition: adaptedComposition });
     const validation = validateGeneratedHtml(html, data);
 
     if (validation.valid) {
@@ -112,14 +122,185 @@ function parseTemplateComposition(value: string): { ok: true; value: TemplateCom
   return {
     ok: true,
     value: {
+      heroKicker: optionalText(root.heroKicker),
       heroHeadline: optionalText(root.heroHeadline),
+      heroIntro: optionalText(root.heroIntro) || optionalText(root.hero_intro),
+      heroSubline: optionalText(root.heroSubline),
       about: optionalText(root.about),
+      growthPath: growthPath(root.growthPath),
       featuredProjectTitles: stringArray(root.featuredProjectTitles),
+      featuredProjectRefs: stringArray(root.featuredProjectRefs),
+      selectedProjectTitles: stringArray(root.selectedProjectTitles),
+      selectedWorkTitles: stringArray(root.selectedWorkTitles),
+      projectCards: projectCards(root.projectCards),
+      traitCards: traitCards(root.traitCards),
+      contactNote: optionalText(root.contactNote),
       timelineOrder: stringArray(root.timelineOrder),
       warnings: stringArray(root.warnings),
     },
   };
 }
+
+function growthPath(value: unknown): TemplateComposition["growthPath"] {
+  if (!Array.isArray(value)) return undefined;
+
+  return value
+    .map((item) => {
+      const record = asRecord(item);
+      return {
+        period: optionalText(record.period) || "",
+        title: optionalText(record.title) || "",
+        description: optionalText(record.description) || "",
+      };
+    })
+    .filter((item) => item.period || item.title || item.description);
+}
+
+function projectCards(value: unknown): TemplateComposition["projectCards"] {
+  if (!Array.isArray(value)) return undefined;
+
+  const cards: ProjectCardComposition[] = [];
+
+  for (const item of value) {
+    const card = asRecord(item);
+    const ref = optionalText(card.ref);
+    if (!ref) continue;
+
+    cards.push({
+      ref,
+      title: optionalText(card.title),
+      metaMain: optionalText(card.metaMain),
+      techStack: optionalText(card.techStack),
+      bodyParagraphs: stringArray(card.bodyParagraphs).length
+        ? stringArray(card.bodyParagraphs)
+        : stringArray(card.displayBody).length
+          ? stringArray(card.displayBody)
+          : stringArray(card.project_body),
+    });
+  }
+
+  return cards;
+}
+
+function traitCards(value: unknown): TemplateComposition["traitCards"] {
+  if (!Array.isArray(value)) return undefined;
+
+  return value
+    .map((item) => {
+      const record = asRecord(item);
+      return {
+        title: optionalText(record.title) || "",
+        description: optionalText(record.description) || "",
+        evidence: optionalText(record.evidence),
+      };
+    })
+    .filter((item) => item.title || item.description || item.evidence);
+}
+
+function validateTemplateContent(templateId: SiteTemplateId, composition: TemplateComposition): { valid: true } | { valid: false; errors: string[] } {
+  if (templateId !== "project-pro") return { valid: true };
+
+  const errors: string[] = [];
+  const heroIntro = composition.heroIntro || composition.about;
+
+  if (heroIntro) {
+    const heroLength = charCount(heroIntro);
+    if (heroLength > 90) {
+      errors.push(`heroIntro 超过极简 Hero 密度上限：${heroLength} 字。`);
+    }
+    if (hasEllipsis(heroIntro)) {
+      errors.push("heroIntro 出现省略号或截断痕迹。");
+    }
+    if (hasResumeCliche(heroIntro)) {
+      errors.push("heroIntro 出现传统简历套话或第一人称表达。");
+    }
+    if (hasFieldStackingHeroIntro(heroIntro)) {
+      errors.push("heroIntro 像字段拼接式简历 summary，不像作品集首页开场白。");
+    }
+    if (hasFormalRoleOverclaim(heroIntro)) {
+      errors.push("heroIntro 把学生/实习生直接称为正式岗位。");
+    }
+    const keywordCount = countHeroAbilityKeywords(heroIntro);
+    if (keywordCount > 3) {
+      errors.push(`heroIntro 核心能力关键词过多：${keywordCount} 个。`);
+    }
+  } else {
+    errors.push("project-pro 必须提供适配后的 heroIntro，不能直接复用 profile.summary。");
+  }
+
+  for (const card of composition.projectCards || []) {
+    const paragraphs = (card.bodyParagraphs || []).map((item) => item.trim()).filter(Boolean);
+    if (!paragraphs.length) continue;
+
+    if (paragraphs.length !== 2) {
+      errors.push(`${card.ref} 的项目正文应为 2 段，每段 1 句话。`);
+    }
+
+    const body = paragraphs.join("");
+    const bodyLength = charCount(body);
+    if (bodyLength > 150) {
+      errors.push(`${card.ref} 的项目正文超过极简模板密度上限：${bodyLength} 字。`);
+    }
+    if (hasEllipsis(body)) {
+      errors.push(`${card.ref} 的项目正文出现省略号或截断痕迹。`);
+    }
+    if (hasFirstPersonProjectPhrase(body)) {
+      errors.push(`${card.ref} 的项目正文出现第一人称简历表达。`);
+    }
+    for (const paragraph of paragraphs) {
+      if (!/[。！？.!?]$/.test(paragraph)) {
+        errors.push(`${card.ref} 的项目正文存在不完整句子：${paragraph}`);
+      }
+    }
+  }
+
+  return errors.length ? { valid: false, errors } : { valid: true };
+}
+
+function charCount(value: string) {
+  return Array.from(value.replace(/\s+/g, "")).length;
+}
+
+function hasEllipsis(value: string) {
+  return /……|…|\.{3}/.test(value);
+}
+
+function hasResumeCliche(value: string) {
+  return /本人|我具有|具有较强|具备较强|具备扎实|熟练掌握|我熟悉|我擅长|专注于AI Agent应用与产品体验设计|专注于 AI Agent 应用与产品体验设计/.test(value);
+}
+
+function hasFirstPersonProjectPhrase(value: string) {
+  return /我负责|我主导|我参与|我完成|本人|我的/.test(value);
+}
+
+function hasFieldStackingHeroIntro(value: string) {
+  const firstSentence = value.match(/^[^。！？.!?]+/)?.[0] || value;
+  return /^[^，,。！？.!?]{2,24}(经理|实习生|候选人|学生)[，,][^，,。！？.!?]{2,32}(硕士|本科|学生|在读)[，,]/.test(firstSentence)
+    || /AI\s*产品经理[，,]\s*[^，,。！？.!?]*(硕士|本科|在读)/i.test(firstSentence);
+}
+
+function hasFormalRoleOverclaim(value: string) {
+  return /我是一名\s*AI\s*产品经理(?!相关)|^AI\s*产品经理[，,]/i.test(value);
+}
+
+function countHeroAbilityKeywords(value: string) {
+  const keywords = [
+    /Agent/i,
+    /产品体验/,
+    /效果评测|效果评估/,
+    /链路优化/,
+    /场景拆解/,
+    /Prompt/i,
+    /工作流/,
+    /数据分析/,
+    /用户研究/,
+    /产品设计/,
+    /商业化/,
+  ];
+  return keywords.filter((keyword) => keyword.test(value)).length;
+}
+
+type ProjectCardComposition = NonNullable<TemplateComposition["projectCards"]>[number];
 
 function parseJsonObject(value: string): { ok: true; value: unknown } | { ok: false } {
   try {

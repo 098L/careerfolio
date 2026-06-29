@@ -1,4 +1,4 @@
-import type { ResumeData, SiteTemplateId, TemplateCategoryId, TemplateOverrides } from "@/types/resume";
+import type { ResumeData, SiteTemplateId, TemplateCategoryId } from "@/types/resume";
 
 export type ResumeParseDiagnostics = {
   inputMs: number;
@@ -24,5 +24,4 @@ export type ResumeParseResponse = {
   inputKind: "text" | "pdf" | "sample";
   usedFallback: boolean;
   diagnostics?: ResumeParseDiagnostics;
-  templateOverrides?: TemplateOverrides;
 };

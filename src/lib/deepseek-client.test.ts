@@ -20,3 +20,12 @@ test("getDeepSeekModelName supports explicit parse and compose model overrides",
   assert.equal(getDeepSeekModelName("parse", env), "deepseek-v4-flash");
   assert.equal(getDeepSeekModelName("compose", env), "deepseek-v4-pro");
 });
+
+test("getDeepSeekModelName lets html generation use pro while global default stays flash", () => {
+  const env = {
+    DEEPSEEK_HTML_MODEL: "deepseek-v4-pro",
+    DEEPSEEK_MODEL: "deepseek-v4-flash",
+  };
+
+  assert.equal(getDeepSeekModelName("generate-html", env), "deepseek-v4-pro");
+});

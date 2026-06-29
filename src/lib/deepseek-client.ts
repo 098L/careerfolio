@@ -6,6 +6,8 @@ type EnvLike = Record<string, string | undefined>;
 
 let deepSeekClient: OpenAI | null = null;
 
+const DEFAULT_DEEPSEEK_TIMEOUT_MS = 50_000;
+
 export function getDeepSeekClient() {
   if (deepSeekClient) {
     return deepSeekClient;
@@ -20,9 +22,17 @@ export function getDeepSeekClient() {
   deepSeekClient = new OpenAI({
     apiKey,
     baseURL: "https://api.deepseek.com",
+    timeout: getDeepSeekTimeoutMs(),
+    maxRetries: 1,
   });
 
   return deepSeekClient;
+}
+
+function getDeepSeekTimeoutMs() {
+  const raw = process.env.DEEPSEEK_TIMEOUT_MS;
+  const parsed = raw ? Number(raw) : DEFAULT_DEEPSEEK_TIMEOUT_MS;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DEEPSEEK_TIMEOUT_MS;
 }
 
 export function getDeepSeekModelName(task: DeepSeekTask, env: EnvLike = process.env) {
