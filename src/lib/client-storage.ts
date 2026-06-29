@@ -3,7 +3,7 @@ import type { ResumeData, SiteTemplateId } from "@/types/resume";
 
 export const RESUME_PARSE_STORAGE_KEY = "careerfolio.resumeParseResult";
 const RESUME_PARSE_STORAGE_EVENT = "careerfolio:resumeParseResult";
-const HTML_PREVIEW_STORAGE_KEY = "careerfolio.htmlPreviewResult";
+const HTML_PREVIEW_STORAGE_KEY = "careerfolio.htmlPreviewResult.v2";
 
 let cachedRaw: string | null = null;
 let cachedResult: ResumeParseResponse | null = null;
@@ -21,7 +21,7 @@ export function readStoredResumeParseResult(): ResumeParseResponse | null {
     return null;
   }
 
-  const raw = window.sessionStorage.getItem(RESUME_PARSE_STORAGE_KEY);
+  const raw = readStoredResumeParseRaw();
 
   if (!raw) {
     cachedRaw = null;
@@ -38,6 +38,7 @@ export function readStoredResumeParseResult(): ResumeParseResponse | null {
     cachedResult = JSON.parse(raw) as ResumeParseResponse;
     return cachedResult;
   } catch {
+    window.localStorage.removeItem(RESUME_PARSE_STORAGE_KEY);
     window.sessionStorage.removeItem(RESUME_PARSE_STORAGE_KEY);
     cachedRaw = null;
     cachedResult = null;
@@ -53,7 +54,8 @@ export function writeStoredResumeParseResult(result: ResumeParseResponse) {
   const raw = JSON.stringify(result);
   cachedRaw = raw;
   cachedResult = result;
-  window.sessionStorage.setItem(RESUME_PARSE_STORAGE_KEY, raw);
+  window.localStorage.setItem(RESUME_PARSE_STORAGE_KEY, raw);
+  window.sessionStorage.removeItem(RESUME_PARSE_STORAGE_KEY);
   window.dispatchEvent(new Event(RESUME_PARSE_STORAGE_EVENT));
 }
 
@@ -77,6 +79,22 @@ export function subscribeStoredResumeParseResult(onStoreChange: () => void) {
     window.removeEventListener("storage", handleStorage);
     window.removeEventListener(RESUME_PARSE_STORAGE_EVENT, onStoreChange);
   };
+}
+
+function readStoredResumeParseRaw() {
+  const localRaw = window.localStorage.getItem(RESUME_PARSE_STORAGE_KEY);
+
+  if (localRaw) {
+    return localRaw;
+  }
+
+  const sessionRaw = window.sessionStorage.getItem(RESUME_PARSE_STORAGE_KEY);
+
+  if (sessionRaw) {
+    window.localStorage.setItem(RESUME_PARSE_STORAGE_KEY, sessionRaw);
+  }
+
+  return sessionRaw;
 }
 
 export function readStoredHtmlPreviewResult(
