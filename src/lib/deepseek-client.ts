@@ -70,6 +70,7 @@ export async function completeResumeTextWithDeepSeek(messages: ChatMessage[], ta
   const completion = await getDeepSeekClient().chat.completions.create({
     model,
     messages,
+    ...(task === "generate-html" ? { response_format: { type: "json_object" } as const } : {}),
     temperature: 0.3,
   });
 

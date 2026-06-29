@@ -17,7 +17,7 @@
 - 固定 HTML renderer 负责视觉、结构、安全边界和最终 HTML。
 - 模板选择页只展示静态模板卡片/预览，不在这里生成用户个人站点。
 - `/preview` 首次无缓存生成会请求 `/api/site/generate-html`，等待 LLM composition；只有已有匹配缓存时才秒开。
-- API 或模型失败时才 fallback 到固定 renderer。
+- `/preview` 当前不再把 API 或模型失败伪装成固定模板兜底成功；生成失败会显示错误，避免用户误以为已经得到 pro 模型编排结果。
 
 ## 已完成提交
 
@@ -48,7 +48,7 @@ c8e5d40 feat: harden html-first llm composition pipeline
 最新验证已通过：
 
 ```bash
-npm test       # 97 tests passed
+npm test       # 99 tests passed
 npm run lint  # passed
 npm run build # passed
 ```
@@ -113,7 +113,7 @@ src/html-templates/growth-warm/
 注意：
 
 - 视觉已确认。
-- LLM 内容匹配规则仍可继续精调。
+- LLM 内容匹配规则仍需继续精调，目前只是接入全局 composition 链路。
 - 当前已接入全局 composition 链路。
 
 ### Growth Story / 淡雅职业
@@ -129,7 +129,7 @@ src/html-templates/growth-story/
 注意：
 
 - 视觉已确认。
-- LLM 内容匹配规则仍可继续精调。
+- LLM 内容匹配规则仍需继续精调，目前只是接入全局 composition 链路。
 - 当前已接入全局 composition 链路。
 
 ### Portfolio Grid / 多巴胺
@@ -185,15 +185,15 @@ src/app/preview/PreviewClient.tsx
 - `readStoredHtmlPreviewResult(data, templateId)` 有缓存：直接恢复。
 - 无缓存：调用 `/api/site/generate-html`。
 - 生成成功：写入 preview cache。
-- API 失败：客户端固定 renderer 兜底。
+- API 失败：前端显示错误，不再客户端固定 renderer 兜底。
 
 缓存 key 已升级为：
 
 ```text
-careerfolio.htmlPreviewResult.v2
+careerfolio.htmlPreviewResult.v3
 ```
 
-这样旧的“未走 LLM 直接 renderer”缓存会自动失效。
+这样旧的“未走 LLM 直接 renderer”或“固定模板兜底 HTML”缓存会自动失效。
 
 服务端入口：
 
@@ -215,6 +215,13 @@ ResumeData + templateId
 -> response
 ```
 
+注意：
+
+- `/api/site/generate-html` 使用严格模式调用 `generateHtmlSite(..., { fallbackMode: "error" })`。
+- API `maxDuration` 已提升到 180 秒，给 pro 模型内容编排留出等待时间。
+- 生成器会先运行 `normalizeResumeData(data)`，补齐 `highlights/actions/tags` 等运行时可能缺失的数组字段。
+- DeepSeek `generate-html` 调用启用 JSON response format，降低模型返回整页 HTML 或夹杂解释文本的概率。
+
 ## LLM / 模型配置
 
 HTML 生成走：
@@ -229,32 +236,30 @@ completeResumeTextWithDeepSeek(messages, "generate-html")
 - 所有 concrete templates 首次渲染均走 LLM composition。
 - LLM 返回完整 HTML 会被拒绝并 fallback。
 - LLM JSON 非法会 fallback。
+- `/preview` API 严格模式下，LLM JSON 非法会返回错误，不再渲染固定模板兜底 HTML。
 - 未识别模板 id fallback 到 `project-pro`。
 
 ## 当前未提交状态
 
-当前应只剩两类未提交内容：
+多巴胺暂缓时，工作区可能仍有未提交内容：
 
 ```text
 M  src/html-templates/portfolio-grid/spec.ts
 M  src/html-templates/portfolio-grid/template.ts
 ?? src/html-templates/portfolio-grid/view-model.ts
 ?? src/html-templates/portfolio-grid/view-model.test.ts
-?? docs/HTML_FIRST_CLEANUP_HANDOFF.md
 ```
 
 其中：
 
 - `portfolio-grid/*`：多巴胺暂缓，不要提交。
-- `docs/HTML_FIRST_CLEANUP_HANDOFF.md`：本文档，可单独提交。
 
 ## 下一步建议
 
 优先级从高到低：
 
 1. 用浏览器完整跑一遍真实流程：简历解析 -> 模板选择 -> `/preview` 生成。
-2. 重点验证橙色活力和淡雅职业是否已经等待 LLM composition，而不是秒出固定 renderer。
+2. 重点精调橙色活力和淡雅职业的 template-specific prompt/spec，让它们不只是通用 composition，而是符合各自模板内容密度和叙事方式。
 3. 对橙色活力、淡雅职业继续做 template-specific prompt/spec 精调。
 4. 多巴胺等用户重新确认视觉后再继续，不要基于当前半成品推进。
 5. 若要继续清理工作区，先决定多巴胺未提交改动是保留、暂存还是丢弃。
-

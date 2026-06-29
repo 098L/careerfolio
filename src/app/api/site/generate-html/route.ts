@@ -1,9 +1,8 @@
-import { generateHtmlSite } from "@/lib/html-site-generator";
-import { getHtmlTemplatePackage } from "@/html-templates/registry";
+import { GenerateHtmlSiteError, generateHtmlSite } from "@/lib/html-site-generator";
 import type { ResumeData } from "@/types/resume";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
@@ -12,12 +11,11 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    const fallbackData = emptyResumeData();
     return Response.json({
-      html: getHtmlTemplatePackage("project-pro").render(fallbackData),
+      html: "",
       warnings: ["请求体解析失败。"],
-      diagnostics: { totalMs: Math.round(performance.now() - startedAt), usedLlm: false, usedFallback: true },
-    });
+      diagnostics: { totalMs: Math.round(performance.now() - startedAt), usedLlm: false, usedFallback: false },
+    }, { status: 400 });
   }
 
   try {
@@ -26,32 +24,27 @@ export async function POST(request: Request) {
     }
 
     const result = await generateHtmlSite(body.data, body.templateId || "project-pro", {
+      fallbackMode: "error",
       instruction: body.instruction,
       previousHtml: body.previousHtml,
     });
 
     return Response.json(result);
   } catch (error) {
+    if (error instanceof GenerateHtmlSiteError) {
+      return Response.json({
+        html: "",
+        warnings: error.warnings,
+        diagnostics: error.diagnostics,
+      }, { status: 502 });
+    }
+
     const message = error instanceof Error ? error.message : "HTML 生成失败。";
-    const fallbackData = body.data || emptyResumeData("同学");
-    const templatePackage = getHtmlTemplatePackage(body.templateId || "project-pro");
 
     return Response.json({
-      html: templatePackage.render(fallbackData),
+      html: "",
       warnings: [message],
-      diagnostics: { totalMs: Math.round(performance.now() - startedAt), usedLlm: false, usedFallback: true },
-    });
+      diagnostics: { totalMs: Math.round(performance.now() - startedAt), usedLlm: false, usedFallback: false },
+    }, { status: 500 });
   }
-}
-
-function emptyResumeData(name = ""): ResumeData {
-  return {
-    profile: { name, headline: "", summary: "" },
-    education: [],
-    experiences: [],
-    projects: [],
-    works: [],
-    skills: [],
-    traits: [],
-  };
 }

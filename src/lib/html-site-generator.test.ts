@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { generateHtmlSite } from "./html-site-generator.ts";
+import { GenerateHtmlSiteError, generateHtmlSite } from "./html-site-generator.ts";
 import type { ResumeData } from "@/types/resume";
 import type { SiteTemplateId } from "@/types/resume";
 
@@ -91,6 +91,43 @@ test("generateHtmlSite asks the LLM for composition on first render", async () =
   assert.equal(result.diagnostics.usedFallback, false);
   assert.equal(result.html.includes("LLM 编排后的 AI 产品定位"), true);
   assert.equal(result.html.includes("AI 求职展示页生成器"), true);
+  assert.equal(result.html.includes("cf-html-project-pro"), true);
+});
+
+test("generateHtmlSite normalizes partial API resume data before strict rendering", async () => {
+  const partialData = {
+    profile: { name: "Zara Zhang", headline: "AI 产品实习生", summary: "关注 AI 工具。", email: "zara@example.com" },
+    education: [],
+    experiences: [
+      {
+        company: "Campus Innovation Lab",
+        role: "Product Research Intern",
+        summary: "围绕校招生求职表达做用户研究。",
+      },
+    ],
+    projects: [
+      {
+        title: "AI 求职展示页生成器",
+        summary: "把简历内容转化为可展示的个人主页。",
+        tags: ["AI Product"],
+      },
+    ],
+    works: [],
+    skills: [],
+    traits: [],
+  } as ResumeData;
+
+  const result = await generateHtmlSite(partialData, "project-pro", {
+    fallbackMode: "error",
+    completeHtml: async () =>
+      JSON.stringify({
+        heroHeadline: "运行时数据归一化后的内容编排",
+        heroIntro: "我关注 AI 工具如何进入真实求职场景，正在寻找 AI 产品相关实习机会。过往实践围绕简历表达展开，重视需求拆解与效果验证。",
+      }),
+  });
+
+  assert.equal(result.diagnostics.usedFallback, false);
+  assert.equal(result.html.includes("运行时数据归一化后的内容编排"), true);
   assert.equal(result.html.includes("cf-html-project-pro"), true);
 });
 
@@ -275,6 +312,23 @@ test("generateHtmlSite falls back when first-render composition is invalid JSON"
   assert.equal(result.diagnostics.usedLlm, false);
   assert.equal(result.diagnostics.usedFallback, true);
   assert.equal(result.warnings.some((warning) => warning.includes("合法 JSON")), true);
+});
+
+test("generateHtmlSite can reject invalid composition instead of rendering fixed fallback HTML", async () => {
+  await assert.rejects(
+    () =>
+      generateHtmlSite(resumeData, "project-pro", {
+        fallbackMode: "error",
+        completeHtml: async () => "not json",
+      }),
+    (error) => {
+      assert.equal(error instanceof GenerateHtmlSiteError, true);
+      const siteError = error as GenerateHtmlSiteError;
+      assert.equal(siteError.diagnostics.usedFallback, false);
+      assert.equal(siteError.warnings.some((warning) => warning.includes("合法 JSON")), true);
+      return true;
+    },
+  );
 });
 
 test("generateHtmlSite falls back to project-pro for unknown template ids", async () => {

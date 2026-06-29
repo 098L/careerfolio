@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CareerfolioShell } from "@/components/careerfolio/Shell";
 import { sampleResumeData } from "@/data/sampleResumeData";
-import { getHtmlTemplatePackage } from "@/html-templates/registry";
 import {
   readStoredHtmlPreviewResult,
   readStoredResumeParseResult,
@@ -88,11 +87,11 @@ export function PreviewClient() {
           }),
         });
 
-        if (!response.ok) {
-          throw new Error(`生成接口请求失败：${response.status}`);
-        }
-
         const body = (await response.json()) as GenerateResponse;
+
+        if (!response.ok) {
+          throw new Error(body.warnings?.join("；") || `生成接口请求失败：${response.status}`);
+        }
 
         htmlRef.current = body.html;
         setState({ kind: "ready", html: body.html, warnings: body.warnings || [] });
@@ -113,12 +112,10 @@ export function PreviewClient() {
           ]);
         }
       } catch (error) {
-        const fallbackHtml = htmlRef.current || getHtmlTemplatePackage(nextTemplateId).render(data);
-        htmlRef.current = fallbackHtml;
         setState({
           kind: "error",
           message: error instanceof Error ? error.message : "生成失败",
-          html: fallbackHtml,
+          html: htmlRef.current,
         });
       } finally {
         setIsGenerating(false);

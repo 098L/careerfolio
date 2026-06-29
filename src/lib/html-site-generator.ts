@@ -2,6 +2,7 @@ import { getHtmlTemplatePackage, normalizeHtmlTemplateId } from "../html-templat
 import { buildHtmlTemplateMessages, buildHtmlTemplateRepairMessages } from "../html-templates/prompt.ts";
 import { completeResumeTextWithDeepSeek } from "./deepseek-client.ts";
 import { validateGeneratedHtml } from "./html-validator.ts";
+import { normalizeResumeData } from "./resume-normalizer.ts";
 import type { ChatMessage } from "../html-templates/types.ts";
 import type { ResumeData, SiteTemplateId, TemplateComposition } from "@/types/resume";
 
@@ -10,6 +11,7 @@ export type GenerateHtmlOptions = {
   previousHtml?: string;
   /** Deprecated: generation now waits for the selected LLM instead of timing out into fallback HTML. */
   llmTimeoutMs?: number;
+  fallbackMode?: "render" | "error";
   completeHtml?: (messages: ChatMessage[]) => Promise<string>;
 };
 
@@ -23,6 +25,22 @@ export type GenerateHtmlResult = {
   };
 };
 
+export class GenerateHtmlSiteError extends Error {
+  readonly warnings: string[];
+  readonly diagnostics: GenerateHtmlResult["diagnostics"];
+
+  constructor(
+    message: string,
+    warnings: string[],
+    diagnostics: GenerateHtmlResult["diagnostics"],
+  ) {
+    super(message);
+    this.name = "GenerateHtmlSiteError";
+    this.warnings = warnings;
+    this.diagnostics = diagnostics;
+  }
+}
+
 export async function generateHtmlSite(
   data: ResumeData,
   templateId: string,
@@ -33,12 +51,13 @@ export async function generateHtmlSite(
   const completeHtml = options.completeHtml || ((messages) => completeResumeTextWithDeepSeek(messages, "generate-html"));
   const normalizedTemplateId = normalizeHtmlTemplateId(templateId);
   const templatePackage = getHtmlTemplatePackage(normalizedTemplateId);
+  const normalizedData = normalizeResumeData(data).data;
 
   if (templateId !== normalizedTemplateId) {
     warnings.push("未识别所选模板，已使用极简模板生成。");
   }
 
-  const messages = buildHtmlTemplateMessages(data, normalizedTemplateId, {
+  const messages = buildHtmlTemplateMessages(normalizedData, normalizedTemplateId, {
     instruction: options.instruction,
     previousHtml: options.previousHtml,
   });
@@ -56,7 +75,7 @@ export async function generateHtmlSite(
     const contentValidation = validateTemplateContent(normalizedTemplateId, adaptedComposition);
 
     if (!contentValidation.valid) {
-      const repairMessages = buildHtmlTemplateRepairMessages(data, normalizedTemplateId, adaptedComposition, contentValidation.errors, {
+      const repairMessages = buildHtmlTemplateRepairMessages(normalizedData, normalizedTemplateId, adaptedComposition, contentValidation.errors, {
         instruction: options.instruction,
         previousHtml: options.previousHtml,
       });
@@ -77,8 +96,8 @@ export async function generateHtmlSite(
       adaptedComposition = repairedComposition.value;
     }
 
-    const html = templatePackage.render(data, { composition: adaptedComposition });
-    const validation = validateGeneratedHtml(html, data);
+    const html = templatePackage.render(normalizedData, { composition: adaptedComposition });
+    const validation = validateGeneratedHtml(html, normalizedData);
 
     if (validation.valid) {
       return {
@@ -98,15 +117,24 @@ export async function generateHtmlSite(
     warnings.push(error instanceof Error ? error.message : "LLM HTML 生成失败。");
   }
 
-  const fallbackHtml = templatePackage.render(data);
-  const fallbackValidation = validateGeneratedHtml(fallbackHtml, data);
+  const diagnostics = {
+    totalMs: Math.round(performance.now() - startedAt),
+    usedLlm: false,
+    usedFallback: false,
+  };
+
+  if (options.fallbackMode === "error") {
+    throw new GenerateHtmlSiteError(warnings.at(-1) || "LLM 内容编排失败。", warnings, diagnostics);
+  }
+
+  const fallbackHtml = templatePackage.render(normalizedData);
+  const fallbackValidation = validateGeneratedHtml(fallbackHtml, normalizedData);
 
   return {
     html: fallbackHtml,
     warnings: [...warnings, ...fallbackValidation.errors, ...fallbackValidation.warnings, `已使用 ${templatePackage.name} 固定模板兜底 HTML。`],
     diagnostics: {
-      totalMs: Math.round(performance.now() - startedAt),
-      usedLlm: false,
+      ...diagnostics,
       usedFallback: true,
     },
   };
