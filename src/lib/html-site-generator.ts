@@ -1,5 +1,5 @@
 import { getHtmlTemplatePackage, normalizeHtmlTemplateId } from "../html-templates/registry.ts";
-import { buildHtmlTemplateMessages, buildHtmlTemplateRepairMessages } from "../html-templates/prompt.ts";
+import { buildHtmlTemplateMessages } from "../html-templates/prompt.ts";
 import { completeResumeTextWithDeepSeek } from "./deepseek-client.ts";
 import { validateGeneratedHtml } from "./html-validator.ts";
 import { normalizeResumeData } from "./resume-normalizer.ts";
@@ -75,25 +75,13 @@ export async function generateHtmlSite(
     const contentValidation = validateTemplateContent(normalizedTemplateId, adaptedComposition);
 
     if (!contentValidation.valid) {
-      const repairMessages = buildHtmlTemplateRepairMessages(normalizedData, normalizedTemplateId, adaptedComposition, contentValidation.errors, {
-        instruction: options.instruction,
-        previousHtml: options.previousHtml,
-      });
-      const repairedResponse = await completeHtml(repairMessages);
-      const repairedComposition = parseTemplateComposition(repairedResponse);
+      adaptedComposition = adaptTemplateContentLocally(normalizedData, normalizedTemplateId, adaptedComposition, contentValidation.errors);
 
-      if (!repairedComposition.ok) {
-        warnings.push("AI 内容适配修复返回内容不是合法 JSON。");
-        throw new Error("AI 内容适配修复失败。");
+      const adaptedValidation = validateTemplateContent(normalizedTemplateId, adaptedComposition);
+      if (!adaptedValidation.valid) {
+        warnings.push(...adaptedValidation.errors.map((error) => `AI 内容适配仍不符合模板规则：${error}`));
+        throw new Error("AI 内容适配本地修正仍不符合模板密度规则。");
       }
-
-      const repairedValidation = validateTemplateContent(normalizedTemplateId, repairedComposition.value);
-      if (!repairedValidation.valid) {
-        warnings.push(...repairedValidation.errors.map((error) => `AI 内容适配仍不符合模板规则：${error}`));
-        throw new Error("AI 内容适配修复仍不符合模板密度规则。");
-      }
-
-      adaptedComposition = repairedComposition.value;
     }
 
     const html = templatePackage.render(normalizedData, { composition: adaptedComposition });
@@ -138,6 +126,87 @@ export async function generateHtmlSite(
       usedFallback: true,
     },
   };
+}
+
+function adaptTemplateContentLocally(
+  data: ResumeData,
+  templateId: SiteTemplateId,
+  composition: TemplateComposition,
+  errors: string[],
+): TemplateComposition {
+  if (templateId !== "project-pro") {
+    return composition;
+  }
+
+  const next: TemplateComposition = { ...composition };
+
+  if (errors.some((error) => error.includes("heroIntro"))) {
+    next.heroIntro = buildLocalProjectProHeroIntro(data);
+    next.about = composition.about === composition.heroIntro ? undefined : composition.about;
+  }
+
+  if (composition.projectCards?.length) {
+    next.projectCards = composition.projectCards.map((card) => ({
+      ...card,
+      bodyParagraphs: isValidProjectProCardBody(card.bodyParagraphs) ? card.bodyParagraphs : undefined,
+    }));
+  }
+
+  return next;
+}
+
+function buildLocalProjectProHeroIntro(data: ResumeData) {
+  const currentEducation = data.education.find((item) => /至今|present|now/i.test(item.endDate || "")) || data.education[0];
+  const background = currentEducation
+    ? compactInline([currentEducation.major, currentEducation.degree]).replace(/\s*\/\s*/g, "背景的")
+    : "关注产品实践的";
+  const target = normalizeLocalTargetRole(data.profile.headline);
+  const representative = pickRepresentativeExperience(data);
+  const secondSentence = representative
+    ? `过往实践覆盖${representative}，重视从问题拆解到效果验证的完整链路。`
+    : "关注真实场景中的问题拆解、方案设计与效果验证。";
+
+  return `我是一名${background}候选人，正在寻找${target}。${secondSentence}`;
+}
+
+function normalizeLocalTargetRole(headline: string) {
+  const value = headline.trim().replace(/[，,。；;].*$/, "").replace(/候选人|学生|在读/g, "").trim();
+  if (!value) return "相关实习或校招机会";
+  if (/机会|实习|校招|intern/i.test(value)) return value;
+  return `${value}相关机会`;
+}
+
+function pickRepresentativeExperience(data: ResumeData) {
+  const source = [
+    ...data.experiences.map((item) => item.summary || compactInline([item.company, item.role])),
+    ...data.projects.map((item) => item.title || item.summary),
+  ].map((item) => item?.trim()).find(Boolean);
+
+  if (!source) return "";
+  const normalized = source
+    .replace(/^背景简述[:：]/, "")
+    .replace(/[。！？.!?].*$/, "")
+    .replace(/\s+/g, "");
+  return limitChars(normalized, 18);
+}
+
+function compactInline(parts: Array<string | undefined>) {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(" / ");
+}
+
+function limitChars(value: string, maxChars: number) {
+  return Array.from(value).slice(0, maxChars).join("");
+}
+
+function isValidProjectProCardBody(paragraphs?: string[]) {
+  const normalized = (paragraphs || []).map((item) => item.trim()).filter(Boolean);
+  if (!normalized.length) return true;
+  if (normalized.length !== 2) return false;
+  const body = normalized.join("");
+  if (charCount(body) > 150) return false;
+  if (hasEllipsis(body)) return false;
+  if (hasFirstPersonProjectPhrase(body)) return false;
+  return normalized.every((paragraph) => /[。！？.!?]$/.test(paragraph));
 }
 
 function parseTemplateComposition(value: string): { ok: true; value: TemplateComposition } | { ok: false } {

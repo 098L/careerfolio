@@ -221,6 +221,7 @@ ResumeData + templateId
 - API `maxDuration` 已提升到 180 秒，给 pro 模型内容编排留出等待时间。
 - 生成器会先运行 `normalizeResumeData(data)`，补齐 `highlights/actions/tags` 等运行时可能缺失的数组字段。
 - DeepSeek `generate-html` 调用启用 JSON response format，降低模型返回整页 HTML 或夹杂解释文本的概率。
+- Project Pro 不再对内容密度失败发起第二次 pro repair 调用；模型返回后如果 Hero 或项目正文局部不合格，会在本地做轻量规整，避免一次预览生成变成两次慢模型调用。
 
 ## LLM / 模型配置
 

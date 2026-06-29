@@ -210,7 +210,7 @@ test("generateHtmlSite renders LLM-composed project cards", async () => {
   assert.match(result.html, /围绕车载语音助手的 Agent 架构升级/);
 });
 
-test("generateHtmlSite repairs invalid project-pro adapted copy before rendering", async () => {
+test("generateHtmlSite locally adapts invalid project-pro copy without a second LLM repair call", async () => {
   let llmCalls = 0;
   const seenMessages: Array<{ role: string; content: string }> = [];
 
@@ -219,24 +219,8 @@ test("generateHtmlSite repairs invalid project-pro adapted copy before rendering
       llmCalls++;
       seenMessages.push(...messages);
 
-      if (llmCalls === 1) {
-        return JSON.stringify({
-          heroIntro: "本人具有较强的 AI 产品能力，熟练掌握很多技能。",
-          featuredProjectRefs: ["project:0"],
-          projectCards: [
-            {
-              ref: "project:0",
-              title: "AI 求职展示页生成器",
-              metaMain: "2026",
-              techStack: "AI Product",
-              bodyParagraphs: ["我负责把简历内容转化为网页展示，但这段话明显没有压缩完……"],
-            },
-          ],
-        });
-      }
-
       return JSON.stringify({
-        heroIntro: "我是一名关注 AI 产品与用户体验的产品实习生，正在寻找 AI 产品经理相关机会。关注 Agent 应用与求职表达场景，具备从需求拆解到效果验证的实践经验。",
+        heroIntro: "本人具有较强的 AI 产品能力，熟练掌握很多技能。",
         featuredProjectRefs: ["project:0"],
         projectCards: [
           {
@@ -244,10 +228,7 @@ test("generateHtmlSite repairs invalid project-pro adapted copy before rendering
             title: "AI 求职展示页生成器",
             metaMain: "2026",
             techStack: "AI Product",
-            bodyParagraphs: [
-              "围绕校招生求职展示场景，构建从简历解析、模板选择到个人网站生成的 MVP 链路。",
-              "通过固定 renderer 与内容编排 JSON 分层，保留模板视觉稳定性，并让项目表达更适合网页阅读。",
-            ],
+            bodyParagraphs: ["我负责把简历内容转化为网页展示，但这段话明显没有压缩完……"],
           },
         ],
       });
@@ -255,40 +236,33 @@ test("generateHtmlSite repairs invalid project-pro adapted copy before rendering
   });
 
   const prompt = seenMessages.map((message) => message.content).join("\n");
-  assert.equal(llmCalls, 2);
-  assert.equal(prompt.includes("内容适配校验失败原因"), true);
+  assert.equal(llmCalls, 1);
+  assert.equal(prompt.includes("内容适配校验失败原因"), false);
   assert.equal(result.diagnostics.usedLlm, true);
   assert.equal(result.diagnostics.usedFallback, false);
-  assert.match(result.html, /固定 renderer 与内容编排 JSON 分层/);
+  assert.match(result.html, /AI 求职展示页生成器/);
   assert.equal(result.html.includes("我负责"), false);
   assert.equal(result.html.includes("……"), false);
+  assert.equal(result.html.includes("本人具有较强"), false);
 });
 
-test("generateHtmlSite repairs field-stacked machine-like project-pro hero intro", async () => {
+test("generateHtmlSite locally rewrites field-stacked machine-like project-pro hero intro", async () => {
   let llmCalls = 0;
 
   const result = await generateHtmlSite(resumeData, "project-pro", {
     completeHtml: async () => {
       llmCalls++;
-
-      if (llmCalls === 1) {
-        return JSON.stringify({
-          heroIntro: "AI产品经理，建筑学智能设计硕士在读，专注于AI Agent应用与产品体验设计。具备完整的Agent从0到1落地经验，熟悉效果评测与链路优化。",
-          featuredProjectRefs: ["project:0"],
-        });
-      }
-
       return JSON.stringify({
-        heroIntro: "我关注 AI Agent 如何进入真实产品场景，目前正在寻找 AI 产品经理相关机会。过往实践覆盖智能座舱项目，熟悉从场景拆解到效果验证的完整链路。",
+        heroIntro: "AI产品经理，建筑学智能设计硕士在读，专注于AI Agent应用与产品体验设计。具备完整的Agent从0到1落地经验，熟悉效果评测与链路优化。",
         featuredProjectRefs: ["project:0"],
       });
     },
   });
 
-  assert.equal(llmCalls, 2);
+  assert.equal(llmCalls, 1);
   assert.equal(result.diagnostics.usedFallback, false);
-  assert.match(result.html, /我关注 AI Agent 如何进入真实产品场景/);
   assert.equal(result.html.includes("AI产品经理，建筑学智能设计硕士在读"), false);
+  assert.equal(result.html.includes("专注于AI Agent应用与产品体验设计"), false);
 });
 
 test("generateHtmlSite ignores full HTML from AI chat and falls back to the locked renderer", async () => {
