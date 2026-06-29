@@ -3,6 +3,11 @@ import OpenAI from "openai";
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
 type DeepSeekTask = "parse" | "compose" | "generate-html";
 type EnvLike = Record<string, string | undefined>;
+type DeepSeekRequestOptions = {
+  timeoutMs?: number;
+  maxRetries?: number;
+  signal?: AbortSignal;
+};
 
 let deepSeekClient: OpenAI | null = null;
 
@@ -65,13 +70,21 @@ export async function completeResumeJsonWithDeepSeek(messages: ChatMessage[], ta
   return content;
 }
 
-export async function completeResumeTextWithDeepSeek(messages: ChatMessage[], task: DeepSeekTask = "generate-html") {
+export async function completeResumeTextWithDeepSeek(
+  messages: ChatMessage[],
+  task: DeepSeekTask = "generate-html",
+  options: DeepSeekRequestOptions = {},
+) {
   const model = getDeepSeekModelName(task);
   const completion = await getDeepSeekClient().chat.completions.create({
     model,
     messages,
     ...(task === "generate-html" ? { response_format: { type: "json_object" } as const } : {}),
     temperature: 0.3,
+  }, {
+    ...(options.timeoutMs ? { timeout: options.timeoutMs } : {}),
+    ...(typeof options.maxRetries === "number" ? { maxRetries: options.maxRetries } : {}),
+    ...(options.signal ? { signal: options.signal } : {}),
   });
 
   const content = completion.choices[0]?.message.content;

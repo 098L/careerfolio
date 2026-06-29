@@ -9,7 +9,6 @@ import type { ResumeData, SiteTemplateId, TemplateComposition } from "@/types/re
 export type GenerateHtmlOptions = {
   instruction?: string;
   previousHtml?: string;
-  /** Deprecated: generation now waits for the selected LLM instead of timing out into fallback HTML. */
   llmTimeoutMs?: number;
   fallbackMode?: "render" | "error";
   completeHtml?: (messages: ChatMessage[]) => Promise<string>;
@@ -41,6 +40,16 @@ export class GenerateHtmlSiteError extends Error {
   }
 }
 
+class LlmCompositionTimeoutError extends Error {
+  readonly timeoutMs: number;
+
+  constructor(timeoutMs: number) {
+    super(`AI 内容编排超过 ${formatDuration(timeoutMs)}，已使用固定模板兜底。`);
+    this.name = "LlmCompositionTimeoutError";
+    this.timeoutMs = timeoutMs;
+  }
+}
+
 export async function generateHtmlSite(
   data: ResumeData,
   templateId: string,
@@ -48,7 +57,13 @@ export async function generateHtmlSite(
 ): Promise<GenerateHtmlResult> {
   const startedAt = performance.now();
   const warnings: string[] = [];
-  const completeHtml = options.completeHtml || ((messages) => completeResumeTextWithDeepSeek(messages, "generate-html"));
+  const llmAbortController = options.llmTimeoutMs && !options.completeHtml ? new AbortController() : undefined;
+  const completeHtml = options.completeHtml || ((messages) =>
+    completeResumeTextWithDeepSeek(messages, "generate-html", {
+      maxRetries: options.llmTimeoutMs ? 0 : undefined,
+      signal: llmAbortController?.signal,
+      timeoutMs: options.llmTimeoutMs,
+    }));
   const normalizedTemplateId = normalizeHtmlTemplateId(templateId);
   const templatePackage = getHtmlTemplatePackage(normalizedTemplateId);
   const normalizedData = normalizeResumeData(data).data;
@@ -63,7 +78,9 @@ export async function generateHtmlSite(
   });
 
   try {
-    const response = await completeHtml(messages);
+    const response = await withLlmTimeout(completeHtml(messages), options.llmTimeoutMs, () => {
+      llmAbortController?.abort();
+    });
     const composition = parseTemplateComposition(response);
 
     if (!composition.ok) {
@@ -102,7 +119,7 @@ export async function generateHtmlSite(
     warnings.push(...validation.errors.map((error) => `LLM HTML 校验失败：${error}`));
     warnings.push(...validation.warnings);
   } catch (error) {
-    warnings.push(error instanceof Error ? error.message : "LLM HTML 生成失败。");
+    warnings.push(formatLlmError(error, options.llmTimeoutMs));
   }
 
   const diagnostics = {
@@ -126,6 +143,51 @@ export async function generateHtmlSite(
       usedFallback: true,
     },
   };
+}
+
+function withLlmTimeout<T>(promise: Promise<T>, timeoutMs?: number, onTimeout?: () => void) {
+  if (!timeoutMs || timeoutMs <= 0) {
+    return promise;
+  }
+
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => {
+      onTimeout?.();
+      reject(new LlmCompositionTimeoutError(timeoutMs));
+    }, timeoutMs);
+  });
+
+  return Promise.race([
+    promise.finally(() => {
+      if (timeout) clearTimeout(timeout);
+    }),
+    timeoutPromise,
+  ]);
+}
+
+function formatLlmError(error: unknown, timeoutMs?: number) {
+  if (error instanceof LlmCompositionTimeoutError) {
+    return error.message;
+  }
+
+  if (
+    timeoutMs &&
+    error instanceof Error &&
+    /timeout|timed out|abort/i.test(error.message)
+  ) {
+    return `AI 内容编排超过 ${formatDuration(timeoutMs)}，已使用固定模板兜底。`;
+  }
+
+  return error instanceof Error ? error.message : "LLM HTML 生成失败。";
+}
+
+function formatDuration(ms: number) {
+  if (ms >= 1000 && ms % 1000 === 0) {
+    return `${ms / 1000} 秒`;
+  }
+
+  return `${ms} 毫秒`;
 }
 
 function adaptTemplateContentLocally(

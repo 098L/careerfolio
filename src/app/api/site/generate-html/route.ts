@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     const result = await generateHtmlSite(body.data, body.templateId || "project-pro", {
       fallbackMode: "render",
       instruction: body.instruction,
+      llmTimeoutMs: 20_000,
       previousHtml: body.previousHtml,
     });
 

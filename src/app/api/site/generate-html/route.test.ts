@@ -7,4 +7,5 @@ test("generate-html route keeps fixed-template fallback enabled for P0 demos", a
 
   assert.doesNotMatch(routeSource, /fallbackMode:\s*["']error["']/);
   assert.match(routeSource, /fallbackMode:\s*["']render["']/);
+  assert.match(routeSource, /llmTimeoutMs:\s*20_000/);
 });

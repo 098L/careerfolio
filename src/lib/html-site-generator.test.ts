@@ -338,7 +338,7 @@ test("generateHtmlSite uses the selected non-project template package prompt whe
   assert.equal(prompt.includes("Project Pro HTML Template Package"), false);
 });
 
-test("generateHtmlSite does not abandon slow LLM HTML with a short timeout fallback", async () => {
+test("generateHtmlSite falls back when LLM composition exceeds the timeout", async () => {
   const result = await generateHtmlSite(resumeData, "project-pro", {
     instruction: "把表达改得更成熟",
     previousHtml: "<!DOCTYPE html><html><body><h1>Zara Zhang</h1></body></html>",
@@ -352,8 +352,11 @@ test("generateHtmlSite does not abandon slow LLM HTML with a short timeout fallb
     },
   });
 
-  assert.equal(result.html.includes("慢速但有效的内容编排"), true);
-  assert.equal(result.diagnostics.usedFallback, false);
+  assert.equal(result.html.includes("慢速但有效的内容编排"), false);
+  assert.equal(result.html.includes("cf-html-project-pro"), true);
+  assert.equal(result.diagnostics.usedLlm, false);
+  assert.equal(result.diagnostics.usedFallback, true);
+  assert.equal(result.warnings.some((warning) => warning.includes("超过 1 毫秒")), true);
 });
 
 test("project-pro prompt prioritizes internship projects over personal projects", async () => {
