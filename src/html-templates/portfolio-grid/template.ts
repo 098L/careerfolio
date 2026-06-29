@@ -1,10 +1,10 @@
-import { buildPortfolioGridViewModel } from "../../templates/portfolio-grid/portfolio-grid-adapter.ts";
 import type { ResumeData } from "@/types/resume";
 import { escapeAttr, escapeHtml, htmlDocument } from "../shared.ts";
 import type { HtmlTemplateRenderOptions } from "../shared.ts";
+import { buildPortfolioGridViewModel } from "./view-model.ts";
 
 export function buildPortfolioGridHtml(data: ResumeData, options: HtmlTemplateRenderOptions = {}) {
-  const view = buildPortfolioGridViewModel(data, { templateId: "portfolio-grid", imageOverrides: {}, hiddenModuleIds: [], composition: options.composition });
+  const view = buildPortfolioGridViewModel(data, { composition: options.composition });
   const works = [...view.featuredWorks, ...view.otherWorks];
   const rows = works.length ? works : view.caseStudies.map((project) => ({
     id: project.id,
