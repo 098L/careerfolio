@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 type ShellProps = {
-  active: "home" | "resume" | "templates" | "preview";
+  active: "home" | "resume" | "templates" | "preview" | "deploy";
   children: React.ReactNode;
 };
 
@@ -10,6 +10,7 @@ const navItems = [
   { label: "简历解析", href: "/resume", key: "resume" },
   { label: "模板选择", href: "/templates", key: "templates" },
   { label: "预览与编辑", href: "/preview", key: "preview" },
+  { label: "部署", href: "/deploy", key: "deploy" },
 ] as const;
 
 export function CareerfolioShell({ active, children }: ShellProps) {
