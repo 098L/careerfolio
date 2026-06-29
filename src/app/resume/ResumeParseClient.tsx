@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CareerfolioShell, EditIcon } from "@/components/careerfolio/Shell";
 import { sampleResumeData } from "@/data/sampleResumeData";
-import { writeStoredResumeParseResult } from "@/lib/client-storage";
+import { readStoredResumeParseResult, writeStoredResumeParseResult } from "@/lib/client-storage";
 import type { ResumeParseResponse } from "@/lib/resume-parse-response";
 import { recommendTemplate } from "@/lib/template-recommendation";
 import type { ResumeData } from "@/types/resume";
@@ -25,6 +25,21 @@ export function ResumeParseClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const data = result?.data;
+
+  useEffect(() => {
+    const storedResult = readStoredResumeParseResult();
+
+    if (!storedResult) {
+      return;
+    }
+
+    queueMicrotask(() => {
+      setMode(storedResult.inputKind);
+      setResult(storedResult);
+      setStatus(storedResult.usedFallback ? "error" : "ready");
+      setMessage("已恢复上次解析结果，可继续检查或重新解析。");
+    });
+  }, []);
 
   async function parseResume() {
     if (mode === "sample") {
