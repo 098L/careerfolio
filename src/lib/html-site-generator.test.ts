@@ -72,26 +72,80 @@ test("generateHtmlSite uses the selected template package prompt when regenerati
   assert.equal(seenMessages.some((message) => message.content.includes("极简项目型模板")), true);
 });
 
-test("generateHtmlSite asks the LLM for composition on first render", async () => {
+test("generateHtmlSite splits project-pro first render into focused pro composition calls", async () => {
   let llmCalls = 0;
+  const seenMessages: Array<{ role: string; content: string }> = [];
 
   const result = await generateHtmlSite(resumeData, "project-pro", {
     completeHtml: async (messages) => {
       llmCalls++;
-      assert.equal(messages.some((message) => message.content.includes("Project Pro HTML Template Package")), true);
+      seenMessages.push(...messages);
+      const prompt = messages.map((message) => message.content).join("\n");
+      if (prompt.includes("hero-only")) {
+        return JSON.stringify({
+          heroHeadline: "LLM 编排后的 AI 产品定位",
+          heroIntro: "我关注 AI 工具如何进入真实求职场景，正在寻找 AI 产品相关实习机会。过往实践围绕简历表达与个人网站生成展开，重视需求拆解与效果验证。",
+        });
+      }
+
       return JSON.stringify({
-        heroHeadline: "LLM 编排后的 AI 产品定位",
-        heroIntro: "我关注 AI 工具如何进入真实求职场景，正在寻找 AI 产品相关实习机会。过往实践围绕简历表达与个人网站生成展开，重视需求拆解与效果验证。",
+        featuredProjectRefs: ["experience:0", "project:0"],
+        projectCards: [
+          {
+            ref: "experience:0",
+            title: "实习项目证明",
+            bodyParagraphs: [
+              "围绕校招生求职表达场景，拆解用户在简历转展示页过程中的内容组织问题。",
+              "通过用户研究和产品验证沉淀生成链路，让面试官能更快理解项目价值。",
+            ],
+          },
+        ],
       });
     },
   });
 
-  assert.equal(llmCalls, 1);
+  assert.equal(llmCalls, 2);
   assert.equal(result.diagnostics.usedLlm, true);
   assert.equal(result.diagnostics.usedFallback, false);
   assert.equal(result.html.includes("LLM 编排后的 AI 产品定位"), true);
+  assert.equal(result.html.includes("实习项目证明"), true);
   assert.equal(result.html.includes("AI 求职展示页生成器"), true);
   assert.equal(result.html.includes("cf-html-project-pro"), true);
+
+  const prompt = seenMessages.map((message) => message.content).join("\n");
+  assert.equal(prompt.includes("Project Pro compact composition contract"), true);
+  assert.equal(prompt.includes("hero-only"), true);
+  assert.equal(prompt.includes("project-cards-only"), true);
+  assert.equal(prompt.includes("Project Pro HTML Template Package"), false);
+  assert.equal(prompt.includes("Visual DNA"), false);
+  assert.equal(prompt.includes("CSS Contract"), false);
+  assert.equal(prompt.includes("Hard Rules"), false);
+  assert.equal(prompt.includes("projectCandidates"), true);
+  assert.equal(result.diagnostics.promptChars < 6_000, true);
+});
+
+test("generateHtmlSite reports prompt and stage diagnostics", async () => {
+  const previousHtml = "<!DOCTYPE html><html><body><h1>Zara Zhang</h1></body></html>";
+  const result = await generateHtmlSite(resumeData, "project-pro", {
+    instruction: "强化项目表达",
+    previousHtml,
+    completeHtml: async () =>
+      JSON.stringify({
+        heroHeadline: "AI 产品实习生",
+        heroIntro: "我关注 AI 工具如何进入真实求职场景，正在寻找 AI 产品相关实习机会。过往实践围绕简历表达与个人网站生成展开，重视需求拆解与效果验证。",
+      }),
+  });
+
+  assert.equal(result.diagnostics.mode, "ai-edit");
+  assert.equal(result.diagnostics.usedLlm, true);
+  assert.equal(result.diagnostics.usedFallback, false);
+  assert.equal(result.diagnostics.promptChars > 0, true);
+  assert.equal(result.diagnostics.promptSystemChars > 0, true);
+  assert.equal(result.diagnostics.promptUserChars > result.diagnostics.promptSystemChars, true);
+  assert.equal(result.diagnostics.previousHtmlChars, previousHtml.length);
+  assert.equal(typeof result.diagnostics.llmMs, "number");
+  assert.equal(typeof result.diagnostics.renderMs, "number");
+  assert.equal(typeof result.diagnostics.htmlValidationMs, "number");
 });
 
 test("generateHtmlSite normalizes partial API resume data before strict rendering", async () => {
@@ -151,7 +205,7 @@ test("generateHtmlSite uses LLM composition with locked renderers for all concre
       },
     });
 
-    assert.equal(llmCalls, 1, `${templateId} should call the LLM for first render`);
+    assert.equal(llmCalls, templateId === "project-pro" ? 2 : 1, `${templateId} should call the LLM for first render`);
     assert.equal(result.diagnostics.usedLlm, true);
     assert.equal(result.diagnostics.usedFallback, false);
     assert.equal(result.html.includes(marker), true);
@@ -236,7 +290,7 @@ test("generateHtmlSite locally adapts invalid project-pro copy without a second 
   });
 
   const prompt = seenMessages.map((message) => message.content).join("\n");
-  assert.equal(llmCalls, 1);
+  assert.equal(llmCalls, 2);
   assert.equal(prompt.includes("内容适配校验失败原因"), false);
   assert.equal(result.diagnostics.usedLlm, true);
   assert.equal(result.diagnostics.usedFallback, false);
@@ -259,7 +313,7 @@ test("generateHtmlSite locally rewrites field-stacked machine-like project-pro h
     },
   });
 
-  assert.equal(llmCalls, 1);
+  assert.equal(llmCalls, 2);
   assert.equal(result.diagnostics.usedFallback, false);
   assert.equal(result.html.includes("AI产品经理，建筑学智能设计硕士在读"), false);
   assert.equal(result.html.includes("专注于AI Agent应用与产品体验设计"), false);
@@ -359,12 +413,30 @@ test("generateHtmlSite falls back when LLM composition exceeds the timeout", asy
   assert.equal(result.warnings.some((warning) => warning.includes("超过 1 毫秒")), true);
 });
 
+test("generateHtmlSite reports timeout without fallback wording in error mode", async () => {
+  await assert.rejects(
+    generateHtmlSite(resumeData, "project-pro", {
+      fallbackMode: "error",
+      llmTimeoutMs: 1,
+      completeHtml: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return "{}";
+      },
+    }),
+    (error) => {
+      assert.ok(error instanceof GenerateHtmlSiteError);
+      assert.equal(error.diagnostics.usedFallback, false);
+      assert.equal(error.warnings.some((warning) => warning.includes("未生成兜底 HTML")), true);
+      assert.equal(error.warnings.some((warning) => warning.includes("已使用固定模板兜底")), false);
+      return true;
+    },
+  );
+});
+
 test("project-pro prompt prioritizes internship projects over personal projects", async () => {
   const seenMessages: Array<{ role: string; content: string }> = [];
 
   await generateHtmlSite(resumeData, "project-pro", {
-    instruction: "突出实习项目",
-    previousHtml: "<!DOCTYPE html><html><body><h1>Zara Zhang</h1></body></html>",
     completeHtml: async (messages) => {
       seenMessages.push(...messages);
       return generatedHtml();
@@ -373,8 +445,9 @@ test("project-pro prompt prioritizes internship projects over personal projects"
 
   const prompt = seenMessages.map((message) => message.content).join("\n");
   assert.equal(prompt.includes("featuredProjectRefs"), true);
-  assert.equal(prompt.includes("hero_intro_generator"), true);
-  assert.equal(prompt.includes("project_copy_compressor"), true);
-  assert.equal(prompt.includes("实习经历作为项目证据"), true);
-  assert.equal(prompt.includes("语义压缩，而不是 substring 截断"), true);
+  assert.equal(prompt.includes("hero-only"), true);
+  assert.equal(prompt.includes("project-cards-only"), true);
+  assert.equal(prompt.includes("固定展示项目 refs"), true);
+  assert.equal(prompt.includes("语义压缩"), true);
+  assert.equal(prompt.includes("Project Pro HTML Template Package"), false);
 });

@@ -1,4 +1,4 @@
-import { generateHtmlSite } from "@/lib/html-site-generator";
+import { GenerateHtmlSiteError, generateHtmlSite } from "@/lib/html-site-generator";
 import type { ResumeData } from "@/types/resume";
 
 export const runtime = "nodejs";
@@ -24,14 +24,24 @@ export async function POST(request: Request) {
     }
 
     const result = await generateHtmlSite(body.data, body.templateId || "project-pro", {
-      fallbackMode: "render",
+      fallbackMode: "error",
       instruction: body.instruction,
-      llmTimeoutMs: 20_000,
+      llmTimeoutMs: 90_000,
       previousHtml: body.previousHtml,
     });
 
+    logGenerateDiagnostics("success", result.diagnostics);
     return Response.json(result);
   } catch (error) {
+    if (error instanceof GenerateHtmlSiteError) {
+      logGenerateDiagnostics("error", error.diagnostics);
+      return Response.json({
+        html: "",
+        warnings: error.warnings,
+        diagnostics: error.diagnostics,
+      }, { status: 500 });
+    }
+
     const message = error instanceof Error ? error.message : "HTML 生成失败。";
 
     return Response.json({
@@ -40,4 +50,8 @@ export async function POST(request: Request) {
       diagnostics: { totalMs: Math.round(performance.now() - startedAt), usedLlm: false, usedFallback: false },
     }, { status: 500 });
   }
+}
+
+function logGenerateDiagnostics(status: "success" | "error", diagnostics: unknown) {
+  console.info("[generate-html]", JSON.stringify({ status, diagnostics }));
 }

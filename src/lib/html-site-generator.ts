@@ -1,5 +1,5 @@
 import { getHtmlTemplatePackage, normalizeHtmlTemplateId } from "../html-templates/registry.ts";
-import { buildHtmlTemplateMessages } from "../html-templates/prompt.ts";
+import { buildHtmlTemplateMessages, buildProjectProFirstRenderSplitMessages } from "../html-templates/prompt.ts";
 import { completeResumeTextWithDeepSeek } from "./deepseek-client.ts";
 import { validateGeneratedHtml } from "./html-validator.ts";
 import { normalizeResumeData } from "./resume-normalizer.ts";
@@ -21,6 +21,16 @@ export type GenerateHtmlResult = {
     totalMs: number;
     usedLlm: boolean;
     usedFallback: boolean;
+    mode: "first-render" | "ai-edit";
+    promptChars: number;
+    promptSystemChars: number;
+    promptUserChars: number;
+    previousHtmlChars: number;
+    llmMs: number;
+    parseMs: number;
+    contentValidationMs: number;
+    renderMs: number;
+    htmlValidationMs: number;
   };
 };
 
@@ -57,6 +67,13 @@ export async function generateHtmlSite(
 ): Promise<GenerateHtmlResult> {
   const startedAt = performance.now();
   const warnings: string[] = [];
+  const mode = options.instruction?.trim() || options.previousHtml?.trim() ? "ai-edit" : "first-render";
+  let llmMs = 0;
+  let parseMs = 0;
+  let contentValidationMs = 0;
+  let renderMs = 0;
+  let htmlValidationMs = 0;
+  const normalizedTemplateId = normalizeHtmlTemplateId(templateId);
   const llmAbortController = options.llmTimeoutMs && !options.completeHtml ? new AbortController() : undefined;
   const completeHtml = options.completeHtml || ((messages) =>
     completeResumeTextWithDeepSeek(messages, "generate-html", {
@@ -64,7 +81,6 @@ export async function generateHtmlSite(
       signal: llmAbortController?.signal,
       timeoutMs: options.llmTimeoutMs,
     }));
-  const normalizedTemplateId = normalizeHtmlTemplateId(templateId);
   const templatePackage = getHtmlTemplatePackage(normalizedTemplateId);
   const normalizedData = normalizeResumeData(data).data;
 
@@ -72,22 +88,48 @@ export async function generateHtmlSite(
     warnings.push("未识别所选模板，已使用极简模板生成。");
   }
 
-  const messages = buildHtmlTemplateMessages(normalizedData, normalizedTemplateId, {
+  const splitMessages = normalizedTemplateId === "project-pro" && mode === "first-render"
+    ? buildProjectProFirstRenderSplitMessages(normalizedData)
+    : undefined;
+  const messages = splitMessages
+    ? [...splitMessages.heroMessages, ...splitMessages.projectMessages]
+    : buildHtmlTemplateMessages(normalizedData, normalizedTemplateId, {
     instruction: options.instruction,
     previousHtml: options.previousHtml,
   });
+  const promptSystemChars = messages[0]?.content.length || 0;
+  const promptUserChars = messages.slice(1).reduce((total, message) => total + message.content.length, 0);
+  const promptChars = promptSystemChars + promptUserChars;
+  const previousHtmlChars = options.previousHtml?.length || 0;
 
   try {
-    const response = await withLlmTimeout(completeHtml(messages), options.llmTimeoutMs, () => {
-      llmAbortController?.abort();
-    });
-    const composition = parseTemplateComposition(response);
+    const llmStartedAt = performance.now();
+    let composition: { ok: true; value: TemplateComposition } | { ok: false };
+    try {
+      const completionPromise: Promise<string | TemplateComposition> = splitMessages
+        ? completeSplitProjectProComposition(splitMessages, completeHtml)
+        : completeHtml(messages);
+      const response = await withLlmTimeout(
+        completionPromise,
+        options.llmTimeoutMs,
+        () => {
+        llmAbortController?.abort();
+      });
+      const parseStartedAt = performance.now();
+      composition = typeof response === "string"
+        ? parseTemplateComposition(response)
+        : { ok: true, value: response };
+      parseMs = Math.round(performance.now() - parseStartedAt);
+    } finally {
+      llmMs = Math.round(performance.now() - llmStartedAt);
+    }
 
     if (!composition.ok) {
       warnings.push("AI 内容编排返回内容不是合法 JSON，已拒绝整页 HTML 改写。");
       throw new Error("AI 内容编排失败。");
     }
 
+    const contentValidationStartedAt = performance.now();
     let adaptedComposition = composition.value;
     const contentValidation = validateTemplateContent(normalizedTemplateId, adaptedComposition);
 
@@ -100,48 +142,112 @@ export async function generateHtmlSite(
         throw new Error("AI 内容适配本地修正仍不符合模板密度规则。");
       }
     }
+    contentValidationMs = Math.round(performance.now() - contentValidationStartedAt);
 
+    const renderStartedAt = performance.now();
     const html = templatePackage.render(normalizedData, { composition: adaptedComposition });
+    renderMs = Math.round(performance.now() - renderStartedAt);
+    const htmlValidationStartedAt = performance.now();
     const validation = validateGeneratedHtml(html, normalizedData);
+    htmlValidationMs = Math.round(performance.now() - htmlValidationStartedAt);
 
     if (validation.valid) {
       return {
         html,
         warnings: [...warnings, ...validation.warnings],
-        diagnostics: {
+        diagnostics: buildDiagnostics({
           totalMs: Math.round(performance.now() - startedAt),
           usedLlm: true,
           usedFallback: false,
-        },
+          mode,
+          promptChars,
+          promptSystemChars,
+          promptUserChars,
+          previousHtmlChars,
+          llmMs,
+          parseMs,
+          contentValidationMs,
+          renderMs,
+          htmlValidationMs,
+        }),
       };
     }
 
     warnings.push(...validation.errors.map((error) => `LLM HTML 校验失败：${error}`));
     warnings.push(...validation.warnings);
   } catch (error) {
-    warnings.push(formatLlmError(error, options.llmTimeoutMs));
+    warnings.push(formatLlmError(error, options.llmTimeoutMs, options.fallbackMode));
   }
 
-  const diagnostics = {
+  const diagnostics = buildDiagnostics({
     totalMs: Math.round(performance.now() - startedAt),
     usedLlm: false,
     usedFallback: false,
-  };
+    mode,
+    promptChars,
+    promptSystemChars,
+    promptUserChars,
+    previousHtmlChars,
+    llmMs,
+    parseMs,
+    contentValidationMs,
+    renderMs,
+    htmlValidationMs,
+  });
 
   if (options.fallbackMode === "error") {
     throw new GenerateHtmlSiteError(warnings.at(-1) || "LLM 内容编排失败。", warnings, diagnostics);
   }
 
+  const fallbackRenderStartedAt = performance.now();
   const fallbackHtml = templatePackage.render(normalizedData);
+  renderMs = Math.round(performance.now() - fallbackRenderStartedAt);
+  const fallbackValidationStartedAt = performance.now();
   const fallbackValidation = validateGeneratedHtml(fallbackHtml, normalizedData);
+  htmlValidationMs = Math.round(performance.now() - fallbackValidationStartedAt);
 
   return {
     html: fallbackHtml,
     warnings: [...warnings, ...fallbackValidation.errors, ...fallbackValidation.warnings, `已使用 ${templatePackage.name} 固定模板兜底 HTML。`],
-    diagnostics: {
+    diagnostics: buildDiagnostics({
       ...diagnostics,
       usedFallback: true,
-    },
+      renderMs,
+      htmlValidationMs,
+    }),
+  };
+}
+
+function buildDiagnostics(diagnostics: GenerateHtmlResult["diagnostics"]) {
+  return diagnostics;
+}
+
+async function completeSplitProjectProComposition(
+  splitMessages: ReturnType<typeof buildProjectProFirstRenderSplitMessages>,
+  completeHtml: (messages: ChatMessage[]) => Promise<string>,
+): Promise<TemplateComposition> {
+  const [heroResponse, projectResponse] = await Promise.all([
+    completeHtml(splitMessages.heroMessages),
+    completeHtml(splitMessages.projectMessages),
+  ]);
+  const heroComposition = parseTemplateComposition(heroResponse);
+  const projectComposition = parseTemplateComposition(projectResponse);
+
+  if (!heroComposition.ok || !projectComposition.ok) {
+    throw new Error("AI 内容编排返回内容不是合法 JSON，已拒绝整页 HTML 改写。");
+  }
+
+  return {
+    heroHeadline: heroComposition.value.heroHeadline,
+    heroIntro: heroComposition.value.heroIntro || heroComposition.value.about,
+    featuredProjectRefs: projectComposition.value.featuredProjectRefs?.length
+      ? projectComposition.value.featuredProjectRefs
+      : splitMessages.selectedProjectRefs,
+    projectCards: projectComposition.value.projectCards,
+    warnings: [
+      ...(heroComposition.value.warnings || []),
+      ...(projectComposition.value.warnings || []),
+    ],
   };
 }
 
@@ -166,9 +272,9 @@ function withLlmTimeout<T>(promise: Promise<T>, timeoutMs?: number, onTimeout?: 
   ]);
 }
 
-function formatLlmError(error: unknown, timeoutMs?: number) {
+function formatLlmError(error: unknown, timeoutMs?: number, fallbackMode?: GenerateHtmlOptions["fallbackMode"]) {
   if (error instanceof LlmCompositionTimeoutError) {
-    return error.message;
+    return formatLlmTimeoutMessage(error.timeoutMs, fallbackMode);
   }
 
   if (
@@ -176,10 +282,16 @@ function formatLlmError(error: unknown, timeoutMs?: number) {
     error instanceof Error &&
     /timeout|timed out|abort/i.test(error.message)
   ) {
-    return `AI 内容编排超过 ${formatDuration(timeoutMs)}，已使用固定模板兜底。`;
+    return formatLlmTimeoutMessage(timeoutMs, fallbackMode);
   }
 
   return error instanceof Error ? error.message : "LLM HTML 生成失败。";
+}
+
+function formatLlmTimeoutMessage(timeoutMs: number, fallbackMode?: GenerateHtmlOptions["fallbackMode"]) {
+  return fallbackMode === "error"
+    ? `AI 内容编排超过 ${formatDuration(timeoutMs)}，未生成兜底 HTML。`
+    : `AI 内容编排超过 ${formatDuration(timeoutMs)}，已使用固定模板兜底。`;
 }
 
 function formatDuration(ms: number) {

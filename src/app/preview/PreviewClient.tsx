@@ -14,14 +14,15 @@ import {
 import { recommendTemplate } from "@/lib/template-recommendation";
 import { getTemplateRegistryItem, templateRegistry } from "@/html-templates/catalog";
 import type { ResumeData, SiteTemplateId } from "@/types/resume";
+import { formatPreviewDiagnostics, type PreviewGenerationDiagnostics } from "./preview-diagnostics";
 import { normalizePreviewResumeData, resolvePreviewGenerationMode } from "./preview-edit-model";
 import { resolvePreviewSrcDoc } from "./preview-src-doc";
 
 type PreviewState =
   | { kind: "loading" }
-  | { kind: "ready"; html: string; warnings: string[] }
+  | { kind: "ready"; html: string; warnings: string[]; diagnostics?: PreviewGenerationDiagnostics }
   | { kind: "no-data" }
-  | { kind: "error"; message: string; html: string };
+  | { kind: "error"; message: string; html: string; diagnostics?: PreviewGenerationDiagnostics };
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -31,10 +32,7 @@ type ChatMessage = {
 type GenerateResponse = {
   html: string;
   warnings?: string[];
-  diagnostics?: {
-    usedLlm?: boolean;
-    usedFallback?: boolean;
-  };
+  diagnostics?: PreviewGenerationDiagnostics;
 };
 
 export function PreviewClient() {
@@ -49,8 +47,11 @@ export function PreviewClient() {
   const dataRef = useRef<ResumeData | null>(null);
   const htmlRef = useRef("");
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const initialGenerationKeyRef = useRef("");
 
   const selectedTemplate = getTemplateRegistryItem(templateId);
+  const diagnosticLabels =
+    state.kind === "ready" || state.kind === "error" ? formatPreviewDiagnostics(state.diagnostics) : [];
 
   const generate = useCallback(
     async (
@@ -91,11 +92,17 @@ export function PreviewClient() {
         const body = (await response.json()) as GenerateResponse;
 
         if (!response.ok) {
-          throw new Error(body.warnings?.join("；") || `生成接口请求失败：${response.status}`);
+          setState({
+            kind: "error",
+            message: body.warnings?.join("；") || `生成接口请求失败：${response.status}`,
+            html: htmlRef.current,
+            diagnostics: body.diagnostics,
+          });
+          return;
         }
 
         htmlRef.current = body.html;
-        setState({ kind: "ready", html: body.html, warnings: body.warnings || [] });
+        setState({ kind: "ready", html: body.html, warnings: body.warnings || [], diagnostics: body.diagnostics });
         writeStoredHtmlPreviewResult(data, nextTemplateId, {
           html: body.html,
           warnings: body.warnings || [],
@@ -136,9 +143,14 @@ export function PreviewClient() {
 
     const initialTemplateId = result.recommendation.templateId;
     const initialData = normalizePreviewResumeData(data);
+    const initialGenerationKey = `${initialTemplateId}:${JSON.stringify(initialData)}`;
     dataRef.current = initialData;
     queueMicrotask(() => setTemplateId(initialTemplateId));
     queueMicrotask(() => {
+      if (initialGenerationKeyRef.current === initialGenerationKey) {
+        return;
+      }
+      initialGenerationKeyRef.current = initialGenerationKey;
       void generate(initialData, initialTemplateId);
     });
 
@@ -381,6 +393,14 @@ export function PreviewClient() {
         </section>
       ) : null}
 
+      {diagnosticLabels.length > 0 ? (
+        <section className="cf-generation-diagnostics" aria-label="生成诊断">
+          {diagnosticLabels.map((label) => (
+            <span key={label}>{label}</span>
+          ))}
+        </section>
+      ) : null}
+
       <section className="cf-editor-hint">
         <strong>{isEditing ? "正在直接编辑预览" : state.kind === "loading" ? "正在生成 HTML..." : "HTML 预览"}</strong>
         <span>
@@ -398,6 +418,7 @@ export function PreviewClient() {
           srcDoc={resolvePreviewSrcDoc({
             editing: isEditing,
             errorHtml: state.kind === "error" ? state.html : "",
+            errorMessage: state.kind === "error" ? state.message : "",
             loadingHtml: loadingHtml(),
             readyHtml: state.kind === "ready" ? state.html : "",
             stateKind: state.kind,

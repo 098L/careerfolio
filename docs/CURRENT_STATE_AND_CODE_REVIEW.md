@@ -277,6 +277,8 @@ output/                          本地诊断产物，目前未被 gitignore 忽
 
 ### 7.1 Git 状态
 
+以下状态记录的是 2026-07-22 审阅时的原始工作区。为了跨电脑交接，后续另外创建了 `codex/fable5-source-snapshot` 分支，将下述源码实验保存为独立提交；因此在该快照分支上阅读本文时，这些实验可能已经是已提交状态，但仍不代表稳定产品决策。
+
 当前分支：`codex/project-pro-prompt-slimming`。当前 HEAD 提交为：
 
 ```text

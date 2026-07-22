@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/.playwright-cli/
+
+# local diagnostics (may contain resume data)
+/output/
 
 # next.js
 /.next/

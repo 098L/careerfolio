@@ -25,6 +25,10 @@ export function buildHtmlTemplateMessages(
 ): ChatMessage[] {
   const spec = packageSpecs[templateId];
 
+  if (templateId === "project-pro" && !options.instruction?.trim() && !options.previousHtml?.trim()) {
+    return buildProjectProCompactMessages(data, spec);
+  }
+
   return [
     {
       role: "system",
@@ -40,6 +44,121 @@ export function buildHtmlTemplateMessages(
       content: buildUserPrompt(data, spec, options),
     },
   ];
+}
+
+export function buildProjectProFirstRenderSplitMessages(data: ResumeData) {
+  const material = summarizeProjectProResumeForPrompt(data);
+  const selectedProjectCandidates = material.projectCandidates.slice(0, 2);
+  const selectedProjectRefs = selectedProjectCandidates.map((item) => item.ref);
+  const heroProjectHints = selectedProjectCandidates.map((item) => ({
+    ref: item.ref,
+    titleHint: item.titleHint,
+    company: "company" in item ? item.company : item.organization,
+    role: item.role,
+  }));
+  const selectedMaterial = {
+    profile: material.profile,
+    education: material.education,
+    projectCandidates: selectedProjectCandidates,
+    skills: material.skills,
+  };
+
+  return {
+    selectedProjectRefs,
+    heroMessages: [
+      {
+        role: "system",
+        content: [
+          "你是 Project Pro compact composition contract / hero-only。",
+          "只输出 JSON object；不要输出 HTML、Markdown、CSS 或解释。",
+          "固定 renderer 会负责页面结构、样式、安全和响应式；你只负责 Hero 短文案。",
+        ].join("\n"),
+      },
+      {
+        role: "user",
+        content: [
+          `输入材料：\n${JSON.stringify({
+            profile: material.profile,
+            education: material.education,
+            projectHints: heroProjectHints,
+            skills: material.skills,
+          }, null, 2)}`,
+          [
+            "输出 JSON: {\"heroHeadline\":\"\",\"heroIntro\":\"\"}",
+            "heroIntro 写 2 句话，55-85 字。",
+            "第一句说明背景和求职方向，第二句说明代表性实践。",
+            "学生/实习生不要写成正式岗位；避免“本人”“熟练掌握”“具备较强”等简历套话。",
+            "所有内容必须来自输入材料，不得编造事实。",
+          ].join("\n"),
+        ].join("\n\n"),
+      },
+    ] satisfies ChatMessage[],
+    projectMessages: [
+      {
+        role: "system",
+        content: [
+          "你是 Project Pro compact composition contract / project-cards-only。",
+          "只输出 JSON object；不要输出 HTML、Markdown、CSS 或解释。",
+          "固定 renderer 会负责页面结构、样式、安全和响应式；你只负责项目卡短文案。",
+        ].join("\n"),
+      },
+      {
+        role: "user",
+        content: [
+          `输入材料：\n${JSON.stringify(selectedMaterial, null, 2)}`,
+          [
+            `固定展示项目 refs：${selectedProjectRefs.join(", ")}`,
+            '- 输出 JSON: {"featuredProjectRefs":[],"projectCards":[{"ref":"","title":"","metaMain":"","techStack":"","bodyParagraphs":["",""]}]}',
+            "- featuredProjectRefs 必须等于固定展示项目 refs。",
+            "- 每个 projectCards.ref 必须来自固定展示项目 refs。",
+            "- 对 experience:* 项目卡，title 提炼为具体项目名，metaMain 写时间，techStack 写公司 - 岗位。",
+            "- 每个项目 bodyParagraphs 写 2 段，每段 1 句话，总字数 80-130 字；单段不超过 60 字。",
+            "- 第一段说明项目背景、目标和方案；第二段说明关键动作、方法、协作或结果。",
+            "- 必须语义压缩，不要复制长段 rawText，不要出现省略号或截断痕迹。",
+            "- 不使用第一人称，例如“我负责”“我主导”“我参与”。",
+            "- 所有内容必须来自输入材料，不得编造事实。",
+          ].join("\n"),
+        ].join("\n\n"),
+      },
+    ] satisfies ChatMessage[],
+  };
+}
+
+function buildProjectProCompactMessages(data: ResumeData, spec: HtmlTemplatePackage): ChatMessage[] {
+  return [
+    {
+      role: "system",
+      content: [
+        "你是 Project Pro compact composition contract。",
+        "只输出 JSON object；不要输出 HTML、Markdown、CSS 或解释。",
+        "固定 renderer 会负责页面结构、样式、安全和响应式；你只负责内容选择、排序和短文案压缩。",
+      ].join("\n"),
+    },
+    {
+      role: "user",
+      content: buildProjectProCompactUserPrompt(data, spec),
+    },
+  ];
+}
+
+function buildProjectProCompactUserPrompt(data: ResumeData, spec: HtmlTemplatePackage) {
+  return [
+    `用户选择模板：${spec.label}。`,
+    `输入材料：\n${JSON.stringify(summarizeProjectProResumeForPrompt(data), null, 2)}`,
+    [
+      "输出要求：",
+      '- JSON shape: {"heroHeadline":"","heroIntro":"","featuredProjectRefs":[],"projectCards":[{"ref":"experience:0","title":"","metaMain":"","techStack":"","bodyParagraphs":["",""]}],"warnings":[]}',
+      "- hero_intro_generator：heroIntro 写 2 句话，55-85 字；第一句说明背景和求职方向，第二句说明代表性实践。",
+      "- hero_intro_generator：学生/实习生不要写成正式岗位；避免“本人”“熟练掌握”“具备较强”等简历套话。",
+      "- featuredProjectRefs：优先考虑实习经历作为项目证据，再补充个人项目；只能使用输入材料里的 ref。",
+      "- project_copy_compressor：每个 projectCards.bodyParagraphs 写 2 段，每段 1 句话，总字数 90-130 字。",
+      "- project_copy_compressor：第一段说明项目背景、目标和方案；第二段说明关键动作、方法、协作或结果。",
+      "- project_copy_compressor：必须语义压缩，不要复制长段 rawText，不要出现省略号或截断痕迹。",
+      "- project_copy_compressor：不使用第一人称，例如“我负责”“我主导”“我参与”。",
+      "- 对 experience:* 项目卡，title 提炼为具体项目名，metaMain 写时间，techStack 写公司 - 岗位。",
+      "- 所有内容必须来自输入材料，不得编造学校、公司、指标、技术栈、链接或成果。",
+    ].join("\n"),
+  ].join("\n\n");
 }
 
 export function buildHtmlTemplateRepairMessages(
@@ -166,6 +285,102 @@ export function adaptHeroIntroForTemplate(data: ResumeData, templateId: SiteTemp
     core_abilities: coreAbilities,
     preferred_tone: "克制、自然、清晰、有个人作品集首页气质",
   };
+}
+
+function summarizeProjectProResumeForPrompt(data: ResumeData) {
+  return {
+    profile: {
+      name: data.profile.name,
+      headline: data.profile.headline,
+      summary: limitPromptText(data.profile.summary, 180),
+      email: data.profile.email,
+      phone: data.profile.phone,
+      links: data.profile.links?.slice(0, 3),
+    },
+    education: data.education.slice(0, 2).map((item) => ({
+      school: item.school,
+      degree: item.degree,
+      major: item.major,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      highlights: (item.highlights || []).slice(0, 2).map((highlight) => limitPromptText(highlight, 140)),
+    })),
+    projectCandidates: [
+      ...data.experiences.map((item, index) => ({
+        ref: `experience:${index}`,
+        sourceType: "experience",
+        titleHint: firstUsefulText([item.summary, item.highlights?.[0], compactInline([item.company, item.role])]),
+        company: item.company,
+        role: item.role,
+        period: compactInline([item.startDate, item.endDate]).replace(/\s*\/\s*/g, " - "),
+        facts: compactProjectFacts([
+          item.summary,
+          ...(item.highlights || []),
+          item.rawText,
+        ]),
+      })),
+      ...data.projects.map((item, index) => ({
+        ref: `project:${index}`,
+        sourceType: "project",
+        titleHint: item.title,
+        organization: item.organization,
+        role: item.role,
+        period: item.period,
+        tags: item.tags?.slice(0, 6),
+        facts: compactProjectFacts([
+          item.summary,
+          item.problem,
+          ...(item.actions || []),
+          item.result,
+          ...(item.highlights || []),
+          item.rawText,
+        ]),
+      })),
+    ].filter((item) => item.titleHint || item.facts.length).slice(0, 5),
+    skills: data.skills.slice(0, 4).map((group) => ({
+      category: group.category,
+      items: group.items.slice(0, 10),
+    })),
+  };
+}
+
+function compactProjectFacts(values: Array<string | undefined>) {
+  const seen = new Set<string>();
+  const facts: string[] = [];
+
+  for (const value of values) {
+    for (const segment of splitFactSegments(value)) {
+      const normalized = segment.replace(/\s+/g, " ").trim();
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      facts.push(limitPromptText(normalized, 180));
+      if (facts.length >= 8) return facts;
+    }
+  }
+
+  return facts;
+}
+
+function splitFactSegments(value?: string) {
+  if (!value) return [];
+  return value
+    .replace(/\r/g, "\n")
+    .split(/\n+|(?<=[。！？.!?；;])\s*/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function firstUsefulText(values: Array<string | undefined>) {
+  return values.map((item) => item?.trim()).find(Boolean) || "";
+}
+
+function compactInline(parts: Array<string | undefined>) {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(" / ");
+}
+
+function limitPromptText(value = "", maxChars: number) {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  return Array.from(normalized).slice(0, maxChars).join("");
 }
 
 function projectProAdapterRules(spec: HtmlTemplatePackage) {

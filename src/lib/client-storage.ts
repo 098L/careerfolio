@@ -3,7 +3,7 @@ import type { ResumeData, SiteTemplateId } from "@/types/resume";
 
 export const RESUME_PARSE_STORAGE_KEY = "careerfolio.resumeParseResult";
 const RESUME_PARSE_STORAGE_EVENT = "careerfolio:resumeParseResult";
-const HTML_PREVIEW_STORAGE_KEY = "careerfolio.htmlPreviewResult.v3";
+const HTML_PREVIEW_STORAGE_KEY = "careerfolio.htmlPreviewResult.v4";
 
 let cachedRaw: string | null = null;
 let cachedResult: ResumeParseResponse | null = null;

@@ -1716,6 +1716,25 @@ textarea {
   padding: 10px 14px;
 }
 
+.cf-generation-diagnostics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.cf-generation-diagnostics span {
+  border: 1px solid rgba(238, 228, 215, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #6d6258;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
 .cf-html-preview-shell {
   margin: 18px calc(50% - 50vw) 0;
   background: #f3f3f3;
